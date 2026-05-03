@@ -141,3 +141,16 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Backend Python
+# Entornos virtuales
+venv/
+env/
+.venv/
+
+# Cache y archivos compilados de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
