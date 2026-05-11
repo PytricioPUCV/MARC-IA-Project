@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   MessageSquare, Brain, BookOpen, GraduationCap, Shield, Zap,
   ChevronRight, X, Sparkles, ArrowRight, Menu,
@@ -24,6 +25,7 @@ function LoginModal({ isOpen, onClose }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const { login } = useAuth();
+  const navigate = useNavigate();
 
   const API_URL = import.meta.env.VITE_API_URL;
 
@@ -44,6 +46,7 @@ function LoginModal({ isOpen, onClose }) {
         login(data.user, data.token);
         setIsLoading(false);
         onClose();
+        navigate('/chat', { replace: true });
       } catch (err) {
         setError('Error de conexión con el servidor');
         setIsLoading(false);
@@ -138,6 +141,7 @@ function Navbar({ onLogin }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 50);
@@ -170,7 +174,7 @@ function Navbar({ onLogin }) {
             <div className="flex items-center gap-3">
               <img src={user.picture} alt={user.name} className="w-8 h-8 rounded-full border-2 border-marc-primary/50" referrerPolicy="no-referrer" />
               <span className="text-white text-sm font-medium max-w-[120px] truncate">{user.name}</span>
-              <button onClick={logout}
+              <button onClick={() => { logout(); navigate('/', { replace: true }); }}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-marc-border text-marc-text-muted hover:text-white hover:border-red-500/50 text-sm transition-all cursor-pointer">
                 <LogOut size={14} />
                 Salir
@@ -200,7 +204,7 @@ function Navbar({ onLogin }) {
             <div className="flex items-center gap-3 pt-2 border-t border-marc-border">
               <img src={user.picture} alt={user.name} className="w-8 h-8 rounded-full border-2 border-marc-primary/50" referrerPolicy="no-referrer" />
               <span className="text-white text-sm font-medium flex-1 truncate">{user.name}</span>
-              <button onClick={() => { logout(); setMenuOpen(false); }}
+              <button onClick={() => { logout(); setMenuOpen(false); navigate('/', { replace: true }); }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-marc-border text-marc-text-muted hover:text-white text-sm cursor-pointer">
                 <LogOut size={14} />
                 Salir

@@ -1,2 +1,434 @@
-# MARC-IA-Project
-Asistente virtual usando RAG para orientación institucional.
+<![CDATA[<div align="center">
+
+# 🧠 MARC-IA
+
+**Asistente de Orientación Institucional — PUCV**
+
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![TailwindCSS](https://img.shields.io/badge/Tailwind-4.2-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+
+*Asistente virtual inteligente que utiliza tecnología RAG para brindar orientación institucional precisa a estudiantes de la Pontificia Universidad Católica de Valparaíso.*
+
+---
+
+**Grupo 5 · Taller de Ingeniería de Software**
+
+</div>
+
+---
+
+## 📋 Tabla de Contenidos
+
+- [Descripción](#-descripción)
+- [Arquitectura](#-arquitectura)
+- [Stack Tecnológico](#-stack-tecnológico)
+- [Requisitos Previos](#-requisitos-previos)
+- [Instalación y Configuración](#-instalación-y-configuración)
+- [Ejecución Local](#-ejecución-local)
+- [Estructura del Proyecto](#-estructura-del-proyecto)
+- [Esquema de Base de Datos](#-esquema-de-base-de-datos)
+- [API Endpoints](#-api-endpoints)
+- [Flujo de Autenticación](#-flujo-de-autenticación)
+- [Equipo](#-equipo)
+
+---
+
+## 📖 Descripción
+
+MARC-IA es un asistente virtual institucional desarrollado para la PUCV que permite a los estudiantes consultar información sobre trámites, fechas académicas, servicios universitarios y más, utilizando tecnología **RAG (Retrieval-Augmented Generation)** para entregar respuestas precisas basadas en información oficial.
+
+### Características Principales
+
+- 🔐 **Autenticación Institucional** — Login exclusivo con cuentas `@mail.pucv.cl` vía Google OAuth 2.0
+- 💾 **Persistencia de Usuarios** — Registro automático en PostgreSQL al primer inicio de sesión (Upsert)
+- 🛡️ **Control de Acceso (RBAC)** — Sistema de roles (`ESTUDIANTE` / Admin) para futuras vistas administrativas
+- ♿ **Accesibilidad** — Toggle de movilidad reducida integrado en la interfaz de chat
+- 🎨 **UI Moderna** — Diseño dark premium con glassmorphism, gradientes y micro-animaciones
+- 📱 **Mobile-First** — Diseño responsivo optimizado para dispositivos móviles
+
+---
+
+## 🏗 Arquitectura
+
+```
+┌────────────────────────────────────────────────────────────┐
+│                       CLIENTE                              │
+│  React 19 + Vite · Tailwind CSS 4 · React Router 7        │
+│  Google OAuth Provider · AuthContext (JWT en localStorage)  │
+│  Rutas: / (Landing) · /chat (Dashboard protegido)          │
+└──────────────────┬─────────────────────────────────────────┘
+                   │ HTTP (CORS)
+                   ▼
+┌────────────────────────────────────────────────────────────┐
+│                     BACKEND API                            │
+│  FastAPI · Uvicorn (async) · SQLAlchemy 2.x (asyncpg)     │
+│  POST /api/auth/google → Validación + Upsert + JWT        │
+│  GET  /api/health       → Health check                     │
+└──────────────────┬─────────────────────────────────────────┘
+                   │ postgresql+asyncpg
+                   ▼
+┌────────────────────────────────────────────────────────────┐
+│                   BASE DE DATOS                            │
+│  PostgreSQL 16 (Alpine) · Docker Container                 │
+│  Volumen persistente: marcia_pgdata                        │
+│  Tabla: users (id, email, full_name, avatar_url, role,     │
+│         created_at)                                        │
+└────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🛠 Stack Tecnológico
+
+### Frontend
+| Tecnología | Versión | Propósito |
+|:---|:---|:---|
+| React | 19.x | Librería UI |
+| Vite | 8.x | Bundler y dev server |
+| Tailwind CSS | 4.x | Framework CSS utility-first |
+| React Router DOM | 7.x | Enrutamiento SPA con rutas protegidas |
+| @react-oauth/google | 0.13.x | Integración Google OAuth |
+| Lucide React | 1.x | Iconografía SVG |
+
+### Backend
+| Tecnología | Versión | Propósito |
+|:---|:---|:---|
+| Python | 3.12+ | Lenguaje principal |
+| FastAPI | 0.115+ | Framework API async |
+| Uvicorn | 0.30+ | Servidor ASGI |
+| SQLAlchemy | 2.x | ORM async (asyncpg) |
+| asyncpg | 0.30+ | Driver PostgreSQL async |
+| python-jose | 3.3+ | Firma y verificación JWT (HS256) |
+| httpx | 0.27+ | Cliente HTTP async (Google userinfo) |
+| python-dotenv | 1.x | Carga de variables de entorno |
+
+### Infraestructura
+| Tecnología | Versión | Propósito |
+|:---|:---|:---|
+| Docker / Docker Compose | 29.x | Contenedorización de servicios |
+| PostgreSQL | 16 (Alpine) | Base de datos relacional |
+
+---
+
+## 📌 Requisitos Previos
+
+Antes de clonar el proyecto, asegúrate de tener instalado:
+
+- **Node.js** ≥ 18.x y **npm** ≥ 9.x
+- **Python** ≥ 3.12
+- **Docker Desktop** (con Docker Compose incluido)
+- **Git**
+
+---
+
+## ⚙ Instalación y Configuración
+
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/PytricioPUCV/MARC-IA-Project.git
+cd MARC-IA-Project
+```
+
+### 2. Configurar variables de entorno
+
+#### Backend (`backend/.env`)
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Edita `backend/.env` con los valores reales:
+
+```env
+# Google OAuth 2.0
+GOOGLE_CLIENT_ID=tu-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxxxxxxxxxx
+
+# JWT
+JWT_SECRET=cambia-esto-en-produccion-usa-un-secreto-largo-aleatorio
+
+# Dominio institucional permitido
+ALLOWED_DOMAIN=mail.pucv.cl
+
+# PostgreSQL (Docker)
+POSTGRES_USER=marcia
+POSTGRES_PASSWORD=cambia-esta-password
+POSTGRES_DB=marcia_db
+DATABASE_URL=postgresql+asyncpg://marcia:cambia-esta-password@localhost:5432/marcia_db
+```
+
+#### Frontend (`frontend/.env`)
+
+```env
+VITE_GOOGLE_CLIENT_ID=tu-client-id.apps.googleusercontent.com
+VITE_API_URL=http://localhost:8000
+```
+
+> ⚠️ **Importante:** Los archivos `.env` están excluidos del repositorio vía `.gitignore`. Nunca subas credenciales reales.
+
+### 3. Levantar la base de datos (Docker)
+
+```bash
+docker compose up -d
+```
+
+Esto descarga la imagen `postgres:16-alpine`, crea el contenedor `marcia-postgres` y monta un volumen persistente para los datos.
+
+Verifica que esté saludable:
+
+```bash
+docker ps
+# Debe mostrar: marcia-postgres   Up X seconds (healthy)
+```
+
+### 4. Instalar dependencias del Backend
+
+```bash
+cd backend
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+# macOS / Linux
+source venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+### 5. Instalar dependencias del Frontend
+
+```bash
+cd frontend
+npm install
+```
+
+---
+
+## 🚀 Ejecución Local
+
+Necesitas **3 terminales** (o usa Docker Desktop + 2 terminales):
+
+### Terminal 1 — Base de datos
+
+```bash
+# Desde la raíz del proyecto
+docker compose up -d
+```
+
+### Terminal 2 — Backend (FastAPI)
+
+```bash
+cd backend
+venv\Scripts\activate          # Windows
+uvicorn main:app --reload --port 8000
+```
+
+Al arrancar, el backend:
+1. Se conecta a PostgreSQL via `asyncpg`
+2. Ejecuta `init_db()` que crea automáticamente la tabla `users` si no existe
+3. Queda disponible en `http://localhost:8000`
+
+### Terminal 3 — Frontend (Vite)
+
+```bash
+cd frontend
+npm run dev
+```
+
+Abre `http://localhost:5173` en tu navegador.
+
+### Verificación rápida
+
+```bash
+# Health check del backend
+curl http://localhost:8000/api/health
+# → {"status":"ok"}
+
+# Ver tablas en PostgreSQL
+docker exec marcia-postgres psql -U marcia -d marcia_db -c "\dt"
+# → Lista de tablas incluyendo "users"
+```
+
+---
+
+## 📂 Estructura del Proyecto
+
+```
+MARC-IA-Project/
+├── docker-compose.yml          # Orquestación: PostgreSQL 16 + volumen
+├── README.md
+├── .gitignore
+│
+├── backend/
+│   ├── .env                    # Variables de entorno (no versionado)
+│   ├── .env.example            # Plantilla de variables de entorno
+│   ├── requirements.txt        # Dependencias Python
+│   ├── main.py                 # App FastAPI — endpoints y lifespan
+│   ├── database.py             # Motor async SQLAlchemy + get_db()
+│   ├── models.py               # Entidad ORM User
+│   └── venv/                   # Entorno virtual (no versionado)
+│
+└── frontend/
+    ├── .env                    # Variables Vite (no versionado)
+    ├── package.json
+    ├── vite.config.js
+    ├── index.html
+    └── src/
+        ├── main.jsx            # Punto de entrada React
+        ├── App.jsx             # Router: PublicRoute + PrivateRoute
+        ├── index.css           # Estilos globales + design tokens
+        ├── contexts/
+        │   └── AuthContext.jsx # Estado global de autenticación
+        ├── components/
+        │   └── PrivateRoute.jsx# Guard de rutas protegidas
+        └── pages/
+            ├── LandingPage.jsx # Página de inicio + modal login Google
+            └── ChatDashboard.jsx # Dashboard de chat (ruta /chat)
+```
+
+---
+
+## 🗄 Esquema de Base de Datos
+
+### Tabla `users`
+
+| Campo | Tipo | Restricciones | Descripción |
+|:---|:---|:---|:---|
+| `id` | `UUID` | PK, autogenerado | Identificador interno único |
+| `email` | `VARCHAR(255)` | NOT NULL, UNIQUE INDEX | Correo institucional `@mail.pucv.cl` |
+| `full_name` | `VARCHAR(255)` | NOT NULL | Nombre completo (de Google) |
+| `avatar_url` | `VARCHAR(512)` | Nullable | URL foto de perfil de Google |
+| `role` | `VARCHAR(50)` | NOT NULL, default `ESTUDIANTE` | Rol de acceso (RBAC) |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL, default `NOW()` | Fecha de primer registro |
+
+---
+
+## 🔌 API Endpoints
+
+### `POST /api/auth/google`
+
+Autentica un usuario con Google OAuth y retorna un JWT propio.
+
+**Request Body:**
+```json
+{
+  "access_token": "ya29.a0AfH6S..."
+}
+```
+
+**Response (200):**
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "nombre.apellido@mail.pucv.cl",
+    "name": "Nombre Apellido",
+    "picture": "https://lh3.googleusercontent.com/...",
+    "role": "ESTUDIANTE"
+  }
+}
+```
+
+**Errores:**
+| Código | Detalle |
+|:---|:---|
+| `401` | Token de Google inválido |
+| `403` | Correo no pertenece a `@mail.pucv.cl` |
+| `503` | PostgreSQL no disponible |
+
+### `GET /api/health`
+
+Health check del servicio.
+
+**Response (200):**
+```json
+{
+  "status": "ok"
+}
+```
+
+---
+
+## 🔐 Flujo de Autenticación
+
+```
+┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐
+│  Usuario  │     │ Frontend │     │ Backend  │     │  Google  │
+└────┬─────┘     └────┬─────┘     └────┬─────┘     └────┬─────┘
+     │  Click Login   │                │                 │
+     │───────────────►│                │                 │
+     │                │  OAuth popup   │                 │
+     │                │───────────────────────────────► │
+     │                │                │  access_token   │
+     │                │◄───────────────────────────────│
+     │                │  POST /api/auth/google          │
+     │                │───────────────►│                 │
+     │                │                │  GET /userinfo  │
+     │                │                │────────────────►│
+     │                │                │  email, name    │
+     │                │                │◄────────────────│
+     │                │                │                 │
+     │                │                │ ┌─────────────┐ │
+     │                │                │ │ Upsert User │ │
+     │                │                │ │ PostgreSQL  │ │
+     │                │                │ └─────────────┘ │
+     │                │                │                 │
+     │                │  JWT + user    │                 │
+     │                │◄───────────────│                 │
+     │  Redirect /chat │               │                 │
+     │◄────────────────│               │                 │
+```
+
+1. El usuario hace click en **"Continuar con Google"** en la Landing Page
+2. Google retorna un `access_token` al frontend
+3. El frontend envía el token al backend (`POST /api/auth/google`)
+4. El backend valida el token contra la API de Google y verifica el dominio `@mail.pucv.cl`
+5. Ejecuta un **Upsert** en PostgreSQL: si el usuario ya existe, actualiza nombre/foto; si no, lo registra
+6. Firma un **JWT propio** que incluye el `user_id` (UUID de la BD), rol y datos del usuario
+7. El frontend almacena el JWT en `localStorage` y redirige a `/chat`
+
+---
+
+## 🐳 Comandos Docker Útiles
+
+```bash
+docker compose up -d            # Levantar PostgreSQL en background
+docker compose down             # Detener contenedores
+docker compose down -v          # Detener + eliminar datos persistidos
+docker compose logs db          # Ver logs del contenedor
+docker compose ps               # Estado de los servicios
+
+# Acceder a la consola SQL
+docker exec -it marcia-postgres psql -U marcia -d marcia_db
+
+# Consultar usuarios registrados
+docker exec marcia-postgres psql -U marcia -d marcia_db -c "SELECT id, email, role, created_at FROM users;"
+```
+
+---
+
+## 👥 Equipo
+
+**Grupo 5 — Taller de Ingeniería de Software, PUCV**
+
+| Rol | Integrante |
+|:---|:---|
+| Tech Lead | Sebastián Sandoval |
+| Desarrollador | Matías Pardo |
+| Desarrollador | Bastian Mejías |
+| Desarrollador | Joaquín Saldivia |
+
+---
+
+<div align="center">
+
+*Pontificia Universidad Católica de Valparaíso · 2026*
+
+</div>
+]]>

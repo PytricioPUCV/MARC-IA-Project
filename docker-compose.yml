@@ -1,0 +1,27 @@
+# ═══════════════════════════════════════════════════════════════
+# MARC-IA · Docker Compose — Servicios de Infraestructura
+# ═══════════════════════════════════════════════════════════════
+# Levanta: docker compose up -d
+# Detiene: docker compose down
+# Reset:   docker compose down -v  (borra datos persistidos)
+# ═══════════════════════════════════════════════════════════════
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: marcia-postgres
+    restart: unless-stopped
+    env_file: ./backend/.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - marcia_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  marcia_pgdata:
+    name: marcia_pgdata

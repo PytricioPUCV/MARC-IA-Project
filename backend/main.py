@@ -1,22 +1,54 @@
+"""
+main.py — API principal de MARC-IA (FastAPI)
+─────────────────────────────────────────────
+Endpoints:
+  POST /api/auth/google  →  Valida token Google, upsert en BD, retorna JWT
+  GET  /api/health       →  Health check
+"""
+
+import logging
 import os
 import secrets
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt
 from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 load_dotenv()
 
-app = FastAPI(title="MARC-IA API")
+# ── Importar DB y modelos después de load_dotenv ──
+from database import get_db, init_db  # noqa: E402
+from models import User  # noqa: E402
 
-# CORS — allow frontend origin
+logger = logging.getLogger("marc-ia")
+
+
+# ── Lifespan: inicializa tablas al arrancar ──
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    logger.info("✅ Tablas de BD verificadas/creadas correctamente")
+    yield
+
+
+app = FastAPI(title="MARC-IA API", lifespan=lifespan)
+
+# CORS — allow frontend origins (Vite may use different ports)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,10 +66,17 @@ class GoogleAuthRequest(BaseModel):
 
 # ── Routes ───────────────────────────────────
 @app.post("/api/auth/google")
-async def google_auth(request: GoogleAuthRequest):
-    """Receive a Google access_token, verify it, check domain, return JWT."""
+async def google_auth(
+    request: GoogleAuthRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Recibe un Google access_token, valida contra Google userinfo,
+    verifica dominio institucional, ejecuta upsert en BD,
+    y retorna un JWT propio con el user_id interno.
+    """
 
-    # 1. Call Google userinfo API to validate the token
+    # 1. Validar token contra Google userinfo API
     async with httpx.AsyncClient() as client:
         response = await client.get(
             "https://www.googleapis.com/oauth2/v3/userinfo",
@@ -50,18 +89,51 @@ async def google_auth(request: GoogleAuthRequest):
     user_info = response.json()
     email = user_info.get("email", "")
 
-    # 2. Verify email domain
+    # 2. Verificar dominio institucional
     if not email.endswith(f"@{ALLOWED_DOMAIN}"):
         raise HTTPException(
             status_code=403,
             detail=f"Solo se permiten cuentas @{ALLOWED_DOMAIN}",
         )
 
-    # 3. Create our own JWT
+    # 3. Upsert — buscar o crear usuario en la BD
+    try:
+        result = await db.execute(select(User).where(User.email == email))
+        db_user = result.scalar_one_or_none()
+
+        if db_user:
+            # Actualizar campos mutables (nombre/foto pueden cambiar en Google)
+            db_user.full_name = user_info.get("name", db_user.full_name)
+            db_user.avatar_url = user_info.get("picture", db_user.avatar_url)
+        else:
+            # Primer login — registrar nuevo usuario
+            db_user = User(
+                email=email,
+                full_name=user_info.get("name", ""),
+                avatar_url=user_info.get("picture"),
+                role="ESTUDIANTE",
+            )
+            db.add(db_user)
+
+        await db.commit()
+        await db.refresh(db_user)
+
+    except SQLAlchemyError as exc:
+        logger.error("Error de BD durante upsert de usuario: %s", exc)
+        await db.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail="Servicio de base de datos no disponible. "
+                   "Verifica que el contenedor PostgreSQL esté corriendo.",
+        )
+
+    # 4. Firmar JWT propio con id interno + rol
     token_data = {
         "sub": email,
-        "name": user_info.get("name", ""),
-        "picture": user_info.get("picture", ""),
+        "user_id": str(db_user.id),
+        "role": db_user.role,
+        "name": db_user.full_name,
+        "picture": db_user.avatar_url or "",
         "exp": datetime.now(timezone.utc) + timedelta(hours=24),
     }
     token = jwt.encode(token_data, JWT_SECRET, algorithm="HS256")
@@ -69,9 +141,11 @@ async def google_auth(request: GoogleAuthRequest):
     return {
         "token": token,
         "user": {
+            "id": str(db_user.id),
             "email": email,
-            "name": user_info.get("name", ""),
-            "picture": user_info.get("picture", ""),
+            "name": db_user.full_name,
+            "picture": db_user.avatar_url or "",
+            "role": db_user.role,
         },
     }
 
@@ -79,3 +153,4 @@ async def google_auth(request: GoogleAuthRequest):
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
+

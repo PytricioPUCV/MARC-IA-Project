@@ -1,14 +1,64 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import PrivateRoute from './components/PrivateRoute';
 import LandingPage from './pages/LandingPage';
+import ChatDashboard from './pages/ChatDashboard';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
+/* ─── Public Route ──────────────────────────
+   If the user is already authenticated,
+   skip the Landing and go straight to /chat.
+   ──────────────────────────────────────────── */
+function PublicRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-marc-surface flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <span className="w-10 h-10 border-3 border-marc-primary/30 border-t-marc-primary rounded-full animate-spin" />
+          <p className="text-marc-text-muted text-sm">Cargando…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return user ? <Navigate to="/chat" replace /> : children;
+}
+
+/* ─── App ───────────────────────────────── */
 function App() {
   return (
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <AuthProvider>
-        <LandingPage />
+        <BrowserRouter>
+          <Routes>
+            {/* Public — Landing (redirects to /chat if logged in) */}
+            <Route
+              path="/"
+              element={
+                <PublicRoute>
+                  <LandingPage />
+                </PublicRoute>
+              }
+            />
+
+            {/* Private — Chat Dashboard */}
+            <Route
+              path="/chat"
+              element={
+                <PrivateRoute>
+                  <ChatDashboard />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Catch-all — redirect to root */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
       </AuthProvider>
     </GoogleOAuthProvider>
   );
