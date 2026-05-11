@@ -1,4 +1,4 @@
-<![CDATA[<div align="center">
+<div align="center">
 
 # 🧠 MARC-IA
 
@@ -33,6 +33,7 @@
 - [Esquema de Base de Datos](#-esquema-de-base-de-datos)
 - [API Endpoints](#-api-endpoints)
 - [Flujo de Autenticación](#-flujo-de-autenticación)
+- [Comandos Docker Útiles](#-comandos-docker-útiles)
 - [Equipo](#-equipo)
 
 ---
@@ -431,4 +432,4 @@ docker exec marcia-postgres psql -U marcia -d marcia_db -c "SELECT id, email, ro
 *Pontificia Universidad Católica de Valparaíso · 2026*
 
 </div>
-]]>
+
