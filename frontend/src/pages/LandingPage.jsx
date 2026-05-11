@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import {
   MessageSquare, Brain, BookOpen, GraduationCap, Shield, Zap,
   ChevronRight, X, Sparkles, ArrowRight, Menu,
-  CheckCircle, LogIn
+  CheckCircle, LogIn, LogOut, AlertTriangle
 } from 'lucide-react';
+import { useGoogleLogin } from '@react-oauth/google';
+import { useAuth } from '../contexts/AuthContext';
 
 /* ─── Google Icon SVG ─── */
 function GoogleIcon() {
@@ -20,18 +22,55 @@ function GoogleIcon() {
 /* ─── Login Modal (Google OAuth) ─── */
 function LoginModal({ isOpen, onClose }) {
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const { login } = useAuth();
+
+  const API_URL = import.meta.env.VITE_API_URL;
+
+  const googleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      try {
+        const res = await fetch(`${API_URL}/api/auth/google`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ access_token: tokenResponse.access_token }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.detail || 'Error al autenticar');
+          setIsLoading(false);
+          return;
+        }
+        login(data.user, data.token);
+        setIsLoading(false);
+        onClose();
+      } catch (err) {
+        setError('Error de conexión con el servidor');
+        setIsLoading(false);
+      }
+    },
+    onError: () => {
+      setError('Error al conectar con Google');
+      setIsLoading(false);
+    },
+    onNonOAuthError: () => {
+      setIsLoading(false);
+    },
+  });
+
+  useEffect(() => {
+    if (isOpen) {
+      setError(null);
+      setIsLoading(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleGoogleLogin = () => {
     setIsLoading(true);
-    // TODO: Integrar Google OAuth real aquí
-    // window.location.href = '/api/auth/google';
-    setTimeout(() => {
-      alert('🔐 Aquí se redirigirá a Google OAuth para iniciar sesión con tu cuenta @pucv.cl');
-      setIsLoading(false);
-      onClose();
-    }, 1000);
+    setError(null);
+    googleLogin();
   };
 
   return (
@@ -54,6 +93,14 @@ function LoginModal({ isOpen, onClose }) {
           <h2 className="text-2xl font-bold text-white">Bienvenido a MARC-IA</h2>
           <p className="text-marc-text-muted mt-2 text-sm">Accede con tu cuenta institucional Google de la PUCV</p>
         </div>
+
+        {/* Error message */}
+        {error && (
+          <div className="mb-4 flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+            <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+            <p>{error}</p>
+          </div>
+        )}
 
         {/* Google OAuth Button */}
         <button
@@ -78,7 +125,7 @@ function LoginModal({ isOpen, onClose }) {
         <div className="mt-6 pt-6 border-t border-marc-border">
           <div className="flex items-start gap-3 text-xs text-marc-text-muted">
             <LogIn size={16} className="text-marc-primary shrink-0 mt-0.5" />
-            <p>Usa tu correo <strong className="text-white">@pucv.cl</strong> para acceder. Solo cuentas institucionales verificadas podrán utilizar MARC-IA.</p>
+            <p>Usa tu correo <strong className="text-white">@mail.pucv.cl</strong> para acceder. Solo cuentas institucionales verificadas podrán utilizar MARC-IA.</p>
           </div>
         </div>
       </div>
@@ -90,6 +137,7 @@ function LoginModal({ isOpen, onClose }) {
 function Navbar({ onLogin }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 50);
@@ -118,10 +166,22 @@ function Navbar({ onLogin }) {
           {links.map((l) => (
             <a key={l.href} href={l.href} className="text-marc-text-muted hover:text-white transition-colors text-sm font-medium">{l.label}</a>
           ))}
-          <button onClick={onLogin}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-marc-primary to-marc-accent text-white text-sm font-semibold hover:shadow-lg hover:shadow-marc-primary/25 transition-all cursor-pointer">
-            Iniciar Sesión
-          </button>
+          {user ? (
+            <div className="flex items-center gap-3">
+              <img src={user.picture} alt={user.name} className="w-8 h-8 rounded-full border-2 border-marc-primary/50" referrerPolicy="no-referrer" />
+              <span className="text-white text-sm font-medium max-w-[120px] truncate">{user.name}</span>
+              <button onClick={logout}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-marc-border text-marc-text-muted hover:text-white hover:border-red-500/50 text-sm transition-all cursor-pointer">
+                <LogOut size={14} />
+                Salir
+              </button>
+            </div>
+          ) : (
+            <button onClick={onLogin}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-marc-primary to-marc-accent text-white text-sm font-semibold hover:shadow-lg hover:shadow-marc-primary/25 transition-all cursor-pointer">
+              Iniciar Sesión
+            </button>
+          )}
         </div>
 
         {/* Mobile menu button */}
@@ -136,10 +196,22 @@ function Navbar({ onLogin }) {
           {links.map((l) => (
             <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="block text-marc-text-muted hover:text-white transition-colors text-sm font-medium py-2">{l.label}</a>
           ))}
-          <button onClick={() => { onLogin(); setMenuOpen(false); }}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-marc-primary to-marc-accent text-white text-sm font-semibold cursor-pointer">
-            Iniciar Sesión
-          </button>
+          {user ? (
+            <div className="flex items-center gap-3 pt-2 border-t border-marc-border">
+              <img src={user.picture} alt={user.name} className="w-8 h-8 rounded-full border-2 border-marc-primary/50" referrerPolicy="no-referrer" />
+              <span className="text-white text-sm font-medium flex-1 truncate">{user.name}</span>
+              <button onClick={() => { logout(); setMenuOpen(false); }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-marc-border text-marc-text-muted hover:text-white text-sm cursor-pointer">
+                <LogOut size={14} />
+                Salir
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => { onLogin(); setMenuOpen(false); }}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-marc-primary to-marc-accent text-white text-sm font-semibold cursor-pointer">
+              Iniciar Sesión
+            </button>
+          )}
         </div>
       )}
     </nav>
