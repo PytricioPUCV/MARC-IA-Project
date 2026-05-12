@@ -418,12 +418,16 @@ docker exec marcia-postgres psql -U marcia -d marcia_db -c "SELECT id, email, ro
 
 **Grupo 5 — Taller de Ingeniería de Software, PUCV**
 
-| Rol | Integrante |
+| Integrante | Rol |
 |:---|:---|
-| Tech Lead | Sebastián Sandoval |
-| Desarrollador | Matías Pardo |
-| Desarrollador | Bastian Mejías |
-| Desarrollador | Joaquín Saldivia |
+| Patricio Hernández | Project Manager, Desarrollador Full Stack |
+| Sebastián Sandoval | Tech Lead, Responsable de Gobierno de Datos |
+| Joaquín Saldivia | Scrum Master, Desarrollador Backend |
+| Rigoberto Canales | Ingeniero en Testing y Pruebas de Software, Aseguramiento de Calidad (QA) |
+| Isidora Gárate | Diseño UX, Diseño UI y Desarrollador Frontend |
+| Juan Pablo Pizarro | DevSecOps, Especialista en Datos |
+| Matías Pardo | Encargado de IA, Administrador de Base de Datos (DBA) |
+| Bastian Mejías | Arquitecto de Software, DevOps, Desarrollador Full Stack |
 
 ---
 
