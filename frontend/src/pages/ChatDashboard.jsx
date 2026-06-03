@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Brain, LogOut, Send, Sparkles, Accessibility,
-  MessageSquare, ChevronDown
+  MessageSquare, Loader2, AlertCircle, Info
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 /* ─── Header ─── */
 function ChatHeader() {
@@ -18,7 +20,6 @@ function ChatHeader() {
 
   return (
     <header className="chat-header">
-      {/* Brand */}
       <div className="flex items-center gap-3">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-marc-primary to-marc-accent flex items-center justify-center shadow-lg shadow-marc-primary/20">
           <Brain size={18} className="text-white" />
@@ -28,9 +29,12 @@ function ChatHeader() {
         </span>
       </div>
 
-      {/* User controls */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-marc-surface-card/60 border border-marc-border/50">
+        <button
+          onClick={() => navigate('/profile')}
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-marc-surface-card/60 border border-marc-border/50 cursor-pointer hover:border-marc-primary/40 transition-all duration-200"
+          aria-label="Ir al perfil"
+        >
           <img
             src={user?.picture}
             alt={user?.name}
@@ -40,7 +44,7 @@ function ChatHeader() {
           <span className="text-sm font-medium text-white max-w-[140px] truncate hidden sm:inline">
             {user?.name}
           </span>
-        </div>
+        </button>
         <button
           onClick={handleLogout}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-red-400 hover:border-red-500/40 text-sm transition-all duration-200 cursor-pointer group"
@@ -53,43 +57,93 @@ function ChatHeader() {
   );
 }
 
-/* ─── Accessibility Toggle ─── */
-function AccessibilityToggle({ enabled, onToggle }) {
+/* ─── Mensaje del chat ─── */
+function ChatMessage({ mensaje }) {
+  const esUsuario = mensaje.rol === 'usuario';
+  
   return (
-    <div className="accessibility-bar">
-      <div className="max-w-3xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-0">
-        <div className="flex items-center gap-2.5">
-          <Accessibility size={16} className="text-marc-accent-light" />
-          <span className="text-xs sm:text-sm text-marc-text-muted">
-            ¿Tienes movilidad reducida?
-          </span>
+    <div className={`flex gap-3 ${esUsuario ? 'flex-row-reverse' : ''} animate-[slide-up_0.3s_ease-out]`}>
+      <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+        esUsuario
+          ? 'bg-gradient-to-br from-marc-primary to-marc-accent'
+          : 'bg-marc-primary/20 border border-marc-primary/30'
+      }`}>
+        {esUsuario ? (
+          <MessageSquare size={14} className="text-white" />
+        ) : (
+          <Brain size={14} className="text-marc-primary" />
+        )}
+      </div>
+
+      <div className={`max-w-[80%] ${esUsuario ? 'text-right' : ''}`}>
+        <div className={`inline-block px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+          esUsuario
+            ? 'bg-gradient-to-r from-marc-primary to-marc-accent text-white'
+            : 'bg-marc-surface-card border border-marc-border/50 text-marc-text'
+        }`}>
+          {mensaje.texto}
         </div>
-        <button
-          onClick={onToggle}
-          className={`relative w-11 h-6 rounded-full transition-colors duration-300 cursor-pointer ${
-            enabled
-              ? 'bg-marc-accent shadow-md shadow-marc-accent/30'
-              : 'bg-marc-border'
-          }`}
-          aria-label="Activar modo de movilidad reducida"
-        >
-          <span
-            className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-300 ${
-              enabled ? 'translate-x-5' : 'translate-x-0'
-            }`}
-          />
-        </button>
+
+        {!esUsuario && mensaje.documentos && mensaje.documentos.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {mensaje.documentos.map((doc, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-marc-primary/10 border border-marc-primary/20 text-xs text-marc-primary/80"
+                title={doc.titulo}
+              >
+                <Info size={10} />
+                {doc.titulo.length > 30 ? doc.titulo.slice(0, 30) + '...' : doc.titulo}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/* ─── Empty State ─── */
+/* ─── Lista de mensajes ─── */
+function ChatMessages({ mensajes, cargando }) {
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [mensajes]);
+
+  if (mensajes.length === 0) {
+    return <EmptyState />;
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4">
+      {mensajes.map((msg, i) => (
+        <ChatMessage key={i} mensaje={msg} />
+      ))}
+
+      {cargando && (
+        <div className="flex gap-3 animate-[slide-up_0.3s_ease-out]">
+          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-marc-primary/20 border border-marc-primary/30 flex items-center justify-center">
+            <Brain size={14} className="text-marc-primary" />
+          </div>
+          <div className="bg-marc-surface-card border border-marc-border/50 rounded-2xl px-4 py-3">
+            <Loader2 size={18} className="text-marc-primary animate-spin" />
+          </div>
+        </div>
+      )}
+
+      <div ref={messagesEndRef} />
+    </div>
+  );
+}
+
+/* ─── Estado vacio ─── */
 function EmptyState() {
   const suggestions = [
-    '¿Cuándo es la inscripción de ramos?',
-    '¿Dónde queda la biblioteca?',
-    '¿Cómo postulo a una beca?',
+    '¿Cuando es la inscripcion de ramos?',
+    '¿Donde queda la biblioteca?',
+    '¿Como postulo a una beca?',
+    '¿Cuales son los requisitos de admision?',
   ];
 
   return (
@@ -99,13 +153,12 @@ function EmptyState() {
       </div>
 
       <h2 className="text-xl sm:text-2xl font-bold text-white mb-2 text-center">
-        ¡Bienvenido a MARC-IA!
+        Bienvenido a MARC-IA
       </h2>
       <p className="text-marc-text-muted text-sm sm:text-base max-w-md text-center mb-8 leading-relaxed">
-        Tu asistente virtual institucional. Pregúntame lo que necesites sobre la PUCV.
+        Tu asistente virtual institucional. Preguntame lo que necesites sobre la PUCV.
       </p>
 
-      {/* Suggestion chips */}
       <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5">
         {suggestions.map((s) => (
           <button
@@ -123,15 +176,21 @@ function EmptyState() {
   );
 }
 
-/* ─── Message Input Bar ─── */
-function MessageInput() {
-  const [message, setMessage] = useState('');
+/* ─── Input de mensaje ─── */
+function MessageInput({ onEnviar, deshabilitado }) {
+  const [mensaje, setMensaje] = useState('');
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!message.trim()) return;
-    // TODO: Send message to backend
-    setMessage('');
+    const texto = mensaje.trim();
+    if (!texto || deshabilitado) return;
+    onEnviar(texto);
+    setMensaje('');
   };
 
   return (
@@ -139,56 +198,139 @@ function MessageInput() {
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto w-full">
         <div className="chat-input-container">
           <input
+            ref={inputRef}
             type="text"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Escribe tu consulta aquí…"
+            value={mensaje}
+            onChange={(e) => setMensaje(e.target.value)}
+            placeholder="Escribe tu consulta aqui..."
             className="chat-input"
             autoComplete="off"
+            disabled={deshabilitado}
           />
           <button
             type="submit"
-            disabled={!message.trim()}
+            disabled={!mensaje.trim() || deshabilitado}
             className="chat-send-button"
             aria-label="Enviar mensaje"
           >
-            <Send size={18} />
+            {deshabilitado ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <Send size={18} />
+            )}
           </button>
         </div>
         <p className="text-xs text-marc-text-muted/60 text-center mt-2.5">
-          MARC-IA puede cometer errores. Verifica la información importante.
+          MARC-IA puede cometer errores. Verifica la informacion importante.
         </p>
       </form>
     </div>
   );
 }
 
+/* ─── Banner de error ─── */
+function ErrorBanner({ mensaje, onCerrar }) {
+  if (!mensaje) return null;
+
+  return (
+    <div className="mx-4 mt-2 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-2.5 text-sm text-red-300 animate-[slide-up_0.3s_ease-out]">
+      <AlertCircle size={16} className="flex-shrink-0" />
+      <span className="flex-1">{mensaje}</span>
+      <button
+        onClick={onCerrar}
+        className="text-red-400/60 hover:text-red-300 cursor-pointer"
+        aria-label="Cerrar"
+      >
+        x
+      </button>
+    </div>
+  );
+}
+
 /* ═══════════════════════════════════════════
-   CHAT DASHBOARD — Main component
+   CHAT DASHBOARD — Main
    ═══════════════════════════════════════════ */
 export default function ChatDashboard() {
+  const { user, token, updateUser } = useAuth();
+
+  const [mensajes, setMensajes] = useState([]);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState(null);
   const [accessibilityMode, setAccessibilityMode] = useState(() => {
-    return localStorage.getItem('marc-ia-accessibility') === 'true';
+    return user?.reduced_mobility ?? localStorage.getItem('marc-ia-accessibility') === 'true';
   });
 
-  const toggleAccessibility = () => {
-    setAccessibilityMode((prev) => {
-      const next = !prev;
-      localStorage.setItem('marc-ia-accessibility', String(next));
-      return next;
-    });
+  const toggleAccessibility = async () => {
+    const next = !accessibilityMode;
+    setAccessibilityMode(next);
+    localStorage.setItem('marc-ia-accessibility', String(next));
+
+    try {
+      await fetch(`${API_BASE}/api/user/preferences`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ reduced_mobility: next }),
+      });
+      updateUser({ reduced_mobility: next });
+    } catch {
+      // Silently fail
+    }
+  };
+
+  const enviarMensaje = async (texto) => {
+    setMensajes((prev) => [...prev, { rol: 'usuario', texto }]);
+    setCargando(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`${API_BASE}/api/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ consulta: texto }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || 'Error al obtener respuesta');
+      }
+
+      const data = await response.json();
+
+      setMensajes((prev) => [
+        ...prev,
+        {
+          rol: 'bot',
+          texto: data.respuesta,
+          documentos: data.documentos || [],
+        },
+      ]);
+    } catch (err) {
+      setMensajes((prev) => [
+        ...prev,
+        {
+          rol: 'bot',
+          texto: `Lo siento, ocurrio un error: ${err.message}`,
+        },
+      ]);
+      setError(err.message);
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
     <div className="chat-layout">
       <ChatHeader />
-      <AccessibilityToggle
-        enabled={accessibilityMode}
-        onToggle={toggleAccessibility}
-      />
-      <main className="chat-main">
-        <EmptyState />
-        <MessageInput />
+      <main className="chat-main relative">
+        <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
+        <ChatMessages mensajes={mensajes} cargando={cargando} />
+        <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
       </main>
     </div>
   );

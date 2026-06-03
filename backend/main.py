@@ -14,10 +14,10 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,6 +62,40 @@ ALLOWED_DOMAIN = os.getenv("ALLOWED_DOMAIN", "pucv.cl")
 # ── Schemas ──────────────────────────────────
 class GoogleAuthRequest(BaseModel):
     access_token: str
+
+
+class PreferencesUpdate(BaseModel):
+    reduced_mobility: bool
+
+
+# ── Auth dependency ──────────────────────────
+async def get_current_user(
+    authorization: str = Header(..., alias="Authorization"),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """
+    Extrae y valida el JWT del header Authorization.
+    Retorna la instancia User correspondiente o lanza 401/404.
+    """
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Token no proporcionado")
+
+    raw_token = authorization.removeprefix("Bearer ").strip()
+    try:
+        payload = jwt.decode(raw_token, JWT_SECRET, algorithms=["HS256"])
+    except Exception:
+        raise HTTPException(status_code=401, detail="Token inválido o expirado")
+
+    user_id = payload.get("user_id")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Token malformado")
+
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+
+    return user
 
 
 # ── Routes ───────────────────────────────────
@@ -146,8 +180,91 @@ async def google_auth(
             "name": db_user.full_name,
             "picture": db_user.avatar_url or "",
             "role": db_user.role,
+            "reduced_mobility": db_user.reduced_mobility,
         },
     }
+
+
+# ── User endpoints ───────────────────────────
+@app.get("/api/user/me")
+async def get_me(current_user: User = Depends(get_current_user)):
+    """Retorna el perfil completo del usuario autenticado."""
+    return {
+        "id": str(current_user.id),
+        "email": current_user.email,
+        "name": current_user.full_name,
+        "picture": current_user.avatar_url or "",
+        "role": current_user.role,
+        "reduced_mobility": current_user.reduced_mobility,
+        "created_at": current_user.created_at.isoformat(),
+    }
+
+
+@app.patch("/api/user/preferences")
+async def update_preferences(
+    body: PreferencesUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Actualiza la preferencia de movilidad reducida del usuario."""
+    try:
+        current_user.reduced_mobility = body.reduced_mobility
+        await db.commit()
+        await db.refresh(current_user)
+    except SQLAlchemyError as exc:
+        logger.error("Error al actualizar preferencias: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+    return {
+        "message": "Preferencias actualizadas",
+        "reduced_mobility": current_user.reduced_mobility,
+    }
+
+
+@app.delete("/api/user/account")
+async def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Eliminación física (hard delete) del usuario y sus datos en MARC-IA."""
+    try:
+        await db.delete(current_user)
+        await db.commit()
+    except SQLAlchemyError as exc:
+        logger.error("Error al eliminar cuenta: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+    return {"message": "Cuenta eliminada permanentemente"}
+
+
+
+# ── Chat endpoint ───────────────────────────
+class ChatRequest(BaseModel):
+    consulta: str = Field(..., min_length=1, max_length=2000)
+
+
+@app.post("/api/chat")
+async def chat_endpoint(
+    request: ChatRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Recibe una consulta y responde usando RAG con ChromaDB + Gemini"""
+    try:
+        from rag_engine import chat as rag_chat
+        resultado = rag_chat(request.consulta)
+        return resultado
+    except ImportError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Error cargando motor RAG: {e}. Asegurate de tener chromadb instalado."
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error procesando consulta: {str(e)}"
+        )
 
 
 @app.get("/api/health")

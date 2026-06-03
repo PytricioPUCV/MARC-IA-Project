@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import PrivateRoute from './components/PrivateRoute';
 import LandingPage from './pages/LandingPage';
 import ChatDashboard from './pages/ChatDashboard';
+import UserProfile from './pages/UserProfile';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -51,6 +52,16 @@ function App() {
               element={
                 <PrivateRoute>
                   <ChatDashboard />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Private — User Profile */}
+            <Route
+              path="/profile"
+              element={
+                <PrivateRoute>
+                  <UserProfile />
                 </PrivateRoute>
               }
             />

@@ -7,7 +7,7 @@ Esquema estrictamente minimalista (Apartado 1.2).
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, DateTime, func
+from sqlalchemy import Boolean, String, DateTime, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database import Base
@@ -18,12 +18,13 @@ class User(Base):
     Representa a un estudiante o administrador autenticado vía Google OAuth.
 
     Campos:
-        id          UUID autogenerado (PK).
-        email       Correo institucional @mail.pucv.cl (unique index).
-        full_name   Nombre completo provisto por Google.
-        avatar_url  URL de la foto de perfil de Google (nullable).
-        role        Rol de acceso — default "ESTUDIANTE".
-        created_at  Timestamp de primer registro (autogenerado por BD).
+        id                UUID autogenerado (PK).
+        email             Correo institucional @mail.pucv.cl (unique index).
+        full_name         Nombre completo provisto por Google.
+        avatar_url        URL de la foto de perfil de Google (nullable).
+        role              Rol de acceso — default "ESTUDIANTE".
+        reduced_mobility  Preferencia de accesibilidad (default False).
+        created_at        Timestamp de primer registro (autogenerado por BD).
     """
 
     __tablename__ = "users"
@@ -50,6 +51,12 @@ class User(Base):
         String(50),
         nullable=False,
         default="ESTUDIANTE",
+    )
+    reduced_mobility: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

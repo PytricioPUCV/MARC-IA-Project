@@ -1,0 +1,144 @@
+"""
+rag_engine.py — Motor de RAG (Retrieval Augmented Generation)
+
+Se conecta a ChromaDB, busca documentos relevantes por embedding,
+consulta Gemini para generar respuestas contextualizadas.
+"""
+
+"""
+rag_engine.py — Motor de RAG local sin dependencia de API externa.
+Usa sentence-transformers para embeddings y ChromaDB para búsqueda.
+"""
+
+import os
+import sys
+import warnings
+import google.generativeai as genai
+warnings.filterwarnings('ignore')
+
+# Configurar Gemini si hay API key
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+
+# Agregar raiz del proyecto y directorio scripts al path para importar procesar_chromadb
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+_SCRIPTS_DIR = os.path.join(_PROJECT_ROOT, "scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+
+_procesador_instancia = None
+
+def buscar_en_chromadb(consulta: str, k: int = 5) -> list:
+    """Busca en la base de datos vectorial y devuelve lista de dicts con Hybrid Re-ranking."""
+    global _procesador_instancia
+    from procesar_chromadb import ProcesadorChromaDB
+    import unicodedata
+    
+    def strip_accents(s):
+        return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
+    
+    if _procesador_instancia is None:
+        # Usar ruta relativa para evitar problemas con caracteres especiales
+        ruta_absoluta_db = os.path.join(_PROJECT_ROOT, "chroma_db_v2")
+        ruta_relativa_db = os.path.relpath(ruta_absoluta_db, start=os.getcwd())
+        _procesador_instancia = ProcesadorChromaDB(ruta_persistencia=ruta_relativa_db)
+        
+    try:
+        # Pedimos todos los resultados a la BD vectorial para hacer un re-ranking local completo (Hybrid Search)
+        total_docs = _procesador_instancia.coleccion.count()
+        resultados_brutos = _procesador_instancia.buscar(consulta, k=total_docs)
+        
+        # Extraer palabras clave de la consulta ignorando stopwords
+        stopwords = {'en', 'que', 'meses', 'del', 'ano', 'se', 'pueden', 'las', 'los', 'de', 'la', 'el', 'a', 'y', 'o', 'por', 'para', 'con', 'son', 'al', 'una', 'universidad', 'estudiante', 'estudiantes', 'pucv'}
+        palabras_query = [strip_accents(p.lower().strip("¿?.,!()")) for p in consulta.split()]
+        palabras_clave = [p for p in palabras_query if p not in stopwords and len(p) > 2]
+        
+        # Re-ranking: dar puntaje extra a los fragmentos que contienen exactamente la palabra clave
+        for r in resultados_brutos:
+            score = 0
+            texto_lower = strip_accents(r['documento'].lower())
+            titulo_lower = strip_accents(r['metadata'].get('titulo', '').lower())
+            
+            for p in palabras_clave:
+                if p in titulo_lower:
+                    score += 20
+                if p in texto_lower:
+                    score += 10
+            
+            # El score final combina la similitud semántica (menor distancia = mejor) con el boost de keywords
+            r['score_hibrido'] = score - r['distancia']
+            
+        # Ordenamos de mayor a menor score híbrido
+        resultados_ordenados = sorted(resultados_brutos, key=lambda x: x['score_hibrido'], reverse=True)
+        top_resultados = resultados_ordenados[:k]
+        
+        docs = []
+        for r in top_resultados:
+            docs.append({
+                'documento': r['documento'],
+                'titulo': r['metadata'].get('titulo', 'Documento'),
+                'distancia': r['distancia']
+            })
+        return docs
+    except Exception as e:
+        print(f"Error en buscar_en_chromadb: {e}")
+        return []
+
+
+def generar_respuesta(consulta: str, documentos: list) -> str:
+    """Genera respuesta basada en los documentos encontrados usando Gemini."""
+    if not documentos:
+        return "Lo siento, no encontré información relacionada con tu consulta en la base de conocimiento."
+    
+    # Construir el contexto uniendo los fragmentos recuperados
+    contexto = ""
+    for i, doc in enumerate(documentos[:5], 1):
+        contexto += f"Fragmento de {doc['titulo']}:\n{doc['documento']}\n\n"
+        
+    if not GEMINI_API_KEY:
+        # Fallback a modo offline
+        partes = ["Segun la informacion disponible en nuestros documentos:\n"]
+        for i, doc in enumerate(documentos[:5], 1):
+            texto = doc['documento'][:500].strip()
+            partes.append(f"\n📄 {doc['titulo']}:\n{texto}...")
+        partes.append("\n\n*Respuesta generada sin IA (API Key no configurada)*")
+        return "\n".join(partes)
+
+    prompt = f"""Eres MARC-IA, el asistente virtual de la universidad.
+Utiliza la siguiente información de contexto para responder la pregunta del usuario. 
+Si la respuesta no se encuentra en el contexto, indica amablemente que no tienes esa información y no inventes datos.
+Responde de manera natural, clara y concisa.
+
+Contexto de la base de conocimiento:
+{contexto}
+
+Pregunta del usuario: {consulta}
+
+Respuesta:
+"""
+
+    try:
+        model = genai.GenerativeModel('gemini-3.5-flash')
+        respuesta_gemini = model.generate_content(prompt)
+        return respuesta_gemini.text
+    except Exception as e:
+        return f"Ocurrió un error al contactar a la IA: {str(e)}"
+
+
+def chat(consulta: str) -> dict:
+    """
+    Funcion principal: recibe consulta, busca documentos, genera respuesta.
+    """
+    documentos = buscar_en_chromadb(consulta, k=5)
+    respuesta = generar_respuesta(consulta, documentos)
+    
+    return {
+        'consulta': consulta,
+        'respuesta': respuesta,
+        'documentos': documentos[:5],
+        'total_docs': len(documentos)
+    }

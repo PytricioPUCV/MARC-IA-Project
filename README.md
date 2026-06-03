@@ -66,12 +66,13 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
                    ▼
 ┌────────────────────────────────────────────────────────────┐
 │                     BACKEND API                            │
-│  FastAPI · Uvicorn (async) · SQLAlchemy 2.x (asyncpg)     │
-│  POST /api/auth/google → Validación + Upsert + JWT        │
-│  GET  /api/health       → Health check                     │
-└──────────────────┬─────────────────────────────────────────┘
-                   │ postgresql+asyncpg
-                   ▼
+│  FastAPI · Uvicorn (async) · SQLAlchemy 2.x (asyncpg)      │
+│  POST /api/auth/google → Validación + Upsert + JWT         │
+│  POST /api/chat        → RAG (ChromaDB + Gemini)           │
+│  GET  /api/health      → Health check                      │
+└──────────────────┬─────────────────────────┬───────────────┘
+                   │ postgresql+asyncpg      │ Vector/LLM
+                   ▼                         ▼
 ┌────────────────────────────────────────────────────────────┐
 │                   BASE DE DATOS                            │
 │  PostgreSQL 16 (Alpine) · Docker Container                 │
@@ -79,7 +80,12 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 │  Tabla: users (id, email, full_name, avatar_url, role,     │
 │         created_at)                                        │
 └────────────────────────────────────────────────────────────┘
-```
+┌────────────────────────────────────────────────────────────┐
+│                   MOTOR RAG (Local)                        │
+│  ChromaDB (Vector DB) · Búsqueda Híbrida (Dense + Sparse)  │
+│  SentenceTransformers (paraphrase-multilingual-MiniLM)     │
+│  Google Gemini AI (Generación de respuesta con contexto)   │
+└────────────────────────────────────────────────────────────┘
 
 ---
 
@@ -106,6 +112,9 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 | python-jose | 3.3+ | Firma y verificación JWT (HS256) |
 | httpx | 0.27+ | Cliente HTTP async (Google userinfo) |
 | python-dotenv | 1.x | Carga de variables de entorno |
+| ChromaDB | 0.5+ | Base de datos vectorial para contexto |
+| SentenceTransformers | 3.x | Embeddings multilingües (MiniLM-L12) |
+| Google GenAI | 0.8+ | Generación de respuestas naturales |
 
 ### Infraestructura
 | Tecnología | Versión | Propósito |
@@ -342,6 +351,31 @@ Autentica un usuario con Google OAuth y retorna un JWT propio.
 | `401` | Token de Google inválido |
 | `403` | Correo no pertenece a `@mail.pucv.cl` |
 | `503` | PostgreSQL no disponible |
+
+### `POST /api/chat`
+
+Envía una consulta al motor RAG para obtener una respuesta basada en los documentos institucionales.
+
+**Request Body:**
+```json
+{
+  "mensaje": "¿Cuáles son los requisitos para la reincorporación?"
+}
+```
+
+**Response (200):**
+```json
+{
+  "respuesta": "Para la reincorporación debes cumplir...",
+  "documentos": [
+    {
+      "titulo": "13_Reincorporacion",
+      "documento": "Fragmento del texto...",
+      "distancia": 0.354
+    }
+  ]
+}
+```
 
 ### `GET /api/health`
 

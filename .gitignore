@@ -154,3 +154,6 @@ __pycache__/
 *.pyo
 *.pyd
 .Python
+# Chroma DB
+chroma_db/
+chroma_db_v2/
