@@ -55,40 +55,41 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 
 ## 🏗 Arquitectura
 
-```
+```text
 ┌────────────────────────────────────────────────────────────┐
-│                       CLIENTE                              │
-│  React 19 + Vite · Tailwind CSS 4 · React Router 7        │
-│  Google OAuth Provider · AuthContext (JWT en localStorage)  │
-│  Rutas: / (Landing) · /chat (Dashboard protegido)          │
+│                         CLIENTE                           │
+│ React 19 + Vite · Tailwind CSS 4 · React Router 7         │
+│ Google OAuth Provider · AuthContext (JWT en localStorage) │
+│ Rutas: / (Landing) · /chat (Dashboard protegido)          │
 └──────────────────┬─────────────────────────────────────────┘
                    │ HTTP (CORS)
                    ▼
 ┌────────────────────────────────────────────────────────────┐
-│                     BACKEND API                            │
-│  FastAPI · Uvicorn (async) · SQLAlchemy 2.x (asyncpg)      │
-│  POST /api/auth/google → Validación + Upsert + JWT         │
-│  POST /api/chat        → RAG (ChromaDB + Gemini)           │
-│  GET  /api/health      → Health check                      │
+│                       BACKEND API                         │
+│ FastAPI · Uvicorn (async) · SQLAlchemy 2.x (asyncpg)      │
+│ POST /api/auth/google → Validación + Upsert + JWT         │
+│ POST /api/chat        → RAG (ChromaDB + Gemini)           │
+│ GET  /api/health      → Health check                      │
 └──────────────────┬─────────────────────────┬───────────────┘
                    │ postgresql+asyncpg      │ Vector/LLM
                    ▼                         ▼
 ┌────────────────────────────────────────────────────────────┐
-│                   BASE DE DATOS                            │
-│  PostgreSQL 16 (Alpine) · Docker Container                 │
-│  Volumen persistente: marcia_pgdata                        │
-│  Tabla: users (id, email, full_name, avatar_url, role,     │
-│         created_at)                                        │
+│                     BASE DE DATOS                         │
+│ PostgreSQL 16 (Alpine) · Docker Container                 │
+│ Volumen persistente: marcia_pgdata                        │
+│ Tabla: users (id, email, full_name, avatar_url, role,     │
+│         created_at)                                       │
 └────────────────────────────────────────────────────────────┘
+
 ┌────────────────────────────────────────────────────────────┐
-│                   MOTOR RAG (Local)                        │
-│  ChromaDB (Vector DB) · Búsqueda Híbrida (Dense + Sparse)  │
-│  SentenceTransformers (paraphrase-multilingual-MiniLM)     │
-│  Google Gemini AI (Generación de respuesta con contexto)   │
+│                    MOTOR RAG (Local)                      │
+│ ChromaDB (Vector DB) · Búsqueda Híbrida (Dense + Sparse)  │
+│ SentenceTransformers (paraphrase-multilingual-MiniLM)     │
+│ Google Gemini AI (Generación de respuesta con contexto)   │
 └────────────────────────────────────────────────────────────┘
+```
 
 ---
-
 ## 🛠 Stack Tecnológico
 
 ### Frontend
