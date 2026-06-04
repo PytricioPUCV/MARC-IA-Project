@@ -106,7 +106,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.5rem;
+  padding: 0.75rem 1rem;
   background-color: color-mix(in srgb, var(--color-marc-surface-light) 92%, transparent);
   backdrop-filter: blur(16px) saturate(1.6);
   -webkit-backdrop-filter: blur(16px) saturate(1.6);
@@ -166,8 +166,10 @@ body {
   outline: none;
   color: var(--color-marc-text);
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.5;
+  padding: 0.5rem 0;
+  min-height: 2.75rem;
 }
 
 .chat-input::placeholder {
@@ -179,8 +181,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 0.75rem;
   border: none;
   background: linear-gradient(135deg, var(--color-marc-primary), var(--color-marc-accent));

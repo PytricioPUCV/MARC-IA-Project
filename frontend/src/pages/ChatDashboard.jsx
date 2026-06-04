@@ -47,9 +47,9 @@ function ChatHeader() {
         </button>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-red-400 hover:border-red-500/40 text-sm transition-all duration-200 cursor-pointer group"
+          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-red-400 hover:border-red-500/40 text-sm transition-all duration-200 cursor-pointer group"
         >
-          <LogOut size={15} className="group-hover:rotate-6 transition-transform" />
+          <LogOut size={18} className="group-hover:rotate-6 transition-transform" />
           <span className="hidden sm:inline">Salir</span>
         </button>
       </div>
@@ -104,7 +104,7 @@ function ChatMessage({ mensaje }) {
 }
 
 /* ─── Lista de mensajes ─── */
-function ChatMessages({ mensajes, cargando }) {
+function ChatMessages({ mensajes, cargando, onSuggestionClick }) {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -112,7 +112,7 @@ function ChatMessages({ mensajes, cargando }) {
   }, [mensajes]);
 
   if (mensajes.length === 0) {
-    return <EmptyState />;
+    return <EmptyState onSuggestionClick={onSuggestionClick} />;
   }
 
   return (
@@ -138,7 +138,7 @@ function ChatMessages({ mensajes, cargando }) {
 }
 
 /* ─── Estado vacio ─── */
-function EmptyState() {
+function EmptyState({ onSuggestionClick }) {
   const suggestions = [
     '¿Cuando es la inscripcion de ramos?',
     '¿Donde queda la biblioteca?',
@@ -163,7 +163,8 @@ function EmptyState() {
         {suggestions.map((s) => (
           <button
             key={s}
-            className="px-4 py-2.5 rounded-xl bg-marc-surface-card/60 border border-marc-border/50 text-marc-text-muted text-sm hover:border-marc-primary/40 hover:text-white hover:bg-marc-surface-card transition-all duration-200 cursor-pointer group"
+            onClick={() => onSuggestionClick(s)}
+            className="px-4 py-3 min-h-[44px] rounded-xl bg-marc-surface-card/60 border border-marc-border/50 text-marc-text-muted text-sm hover:border-marc-primary/40 hover:text-white hover:bg-marc-surface-card transition-all duration-200 cursor-pointer group"
           >
             <span className="flex items-center gap-2">
               <MessageSquare size={14} className="text-marc-primary/60 group-hover:text-marc-primary transition-colors" />
@@ -311,14 +312,21 @@ export default function ChatDashboard() {
         },
       ]);
     } catch (err) {
+      // Sanitizar errores técnicos para mostrar mensaje amigable
+      let mensajeError = 'Lo siento, ocurrió un error al procesar tu consulta. Por favor, intenta de nuevo en unos momentos.';
+      if (err.message && err.message.includes('429')) {
+        mensajeError = 'El servicio está temporalmente saturado. Por favor, espera unos minutos e intenta de nuevo. 🙏';
+      } else if (err.message && err.message.includes('fetch')) {
+        mensajeError = 'No se pudo conectar con el servidor. Verifica tu conexión a internet.';
+      }
       setMensajes((prev) => [
         ...prev,
         {
           rol: 'bot',
-          texto: `Lo siento, ocurrio un error: ${err.message}`,
+          texto: mensajeError,
         },
       ]);
-      setError(err.message);
+      setError(mensajeError);
     } finally {
       setCargando(false);
     }
@@ -329,7 +337,7 @@ export default function ChatDashboard() {
       <ChatHeader />
       <main className="chat-main relative">
         <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
-        <ChatMessages mensajes={mensajes} cargando={cargando} />
+        <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} />
         <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
       </main>
     </div>

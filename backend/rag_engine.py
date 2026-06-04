@@ -126,7 +126,10 @@ Respuesta:
         respuesta_gemini = model.generate_content(prompt)
         return respuesta_gemini.text
     except Exception as e:
-        return f"Ocurrió un error al contactar a la IA: {str(e)}"
+        print(f"Error al contactar Gemini: {e}")
+        if '429' in str(e):
+            return "El servicio de IA está temporalmente saturado. Por favor, intenta de nuevo en unos minutos. 🙏"
+        return "Lo siento, ocurrió un error temporal al procesar tu consulta. Por favor, intenta de nuevo en unos momentos."
 
 
 def chat(consulta: str) -> dict:
