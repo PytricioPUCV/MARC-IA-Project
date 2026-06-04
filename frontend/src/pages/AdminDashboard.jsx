@@ -1,0 +1,175 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import AdminDocsList from './AdminDocsList';
+import AdminDocView from './AdminDocView';
+import AdminDocEdit from './AdminDocEdit';
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+/**
+ * AdminDashboard — Panel de administracion de MARC-IA.
+ * Maneja la navegacion entre vistas: lista, ver, editar.
+ */
+export default function AdminDashboard() {
+  const { user, token } = useAuth();
+
+  // Estado de navegacion interna
+  // view: 'list' | 'view' | 'edit'
+  const [view, setView] = useState('list');
+  const [currentDoc, setCurrentDoc] = useState(null);
+  const [reindexing, setReindexing] = useState(false);
+  const [reindexResult, setReindexResult] = useState(null);
+
+  const navigateToView = useCallback((doc) => {
+    setCurrentDoc(doc);
+    setView('view');
+  }, []);
+
+  const navigateToEdit = useCallback((doc) => {
+    setCurrentDoc(doc);
+    setView('edit');
+  }, []);
+
+  const navigateToList = useCallback(() => {
+    setCurrentDoc(null);
+    setView('list');
+  }, []);
+
+  const handleReindex = async () => {
+    if (!window.confirm('Se re-indexara toda la base de conocimiento en ChromaDB. Esto puede tomar varios segundos. Continuar?')) {
+      return;
+    }
+
+    setReindexing(true);
+    setReindexResult(null);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/reindex`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || 'Error al re-indexar');
+      }
+
+      const data = await res.json();
+      setReindexResult({
+        type: 'success',
+        message: `Re-indexacion completada: ${data.documents_count} documentos, ${data.fragments_count} fragmentos`,
+      });
+    } catch (err) {
+      setReindexResult({
+        type: 'error',
+        message: err.message || 'Error al re-indexar',
+      });
+    } finally {
+      setReindexing(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-marc-surface">
+      {/* Header */}
+      <header className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3 bg-marc-surface-light/90 backdrop-blur-xl border-b border-marc-border/50">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-marc-primary to-marc-accent flex items-center justify-center shadow-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-white">Panel Admin</h1>
+            <p className="text-xs text-marc-text-muted">{user?.email}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleReindex}
+            disabled={reindexing}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-marc-accent/15 border border-marc-accent/30 text-marc-accent text-sm font-medium hover:bg-marc-accent/25 transition-all disabled:opacity-50 cursor-pointer"
+          >
+            {reindexing ? (
+              <>
+                <span className="w-4 h-4 border-2 border-marc-accent/30 border-t-marc-accent rounded-full animate-spin" />
+                Indexando...
+              </>
+            ) : (
+              <>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                </svg>
+                Re-indexar ChromaDB
+              </>
+            )}
+          </button>
+
+          <a
+            href="/chat"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-white hover:border-marc-primary/40 text-sm transition-all"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            Ir al Chat
+          </a>
+        </div>
+      </header>
+
+      {/* Reindex result banner */}
+      {reindexResult && (
+        <div className={`mx-4 mt-3 px-4 py-2.5 rounded-xl flex items-center gap-2.5 text-sm ${
+          reindexResult.type === 'success'
+            ? 'bg-green-500/10 border border-green-500/30 text-green-300'
+            : 'bg-red-500/10 border border-red-500/30 text-red-300'
+        }`}>
+          <span className="flex-1">{reindexResult.message}</span>
+          <button
+            onClick={() => setReindexResult(null)}
+            className="opacity-60 hover:opacity-100 cursor-pointer"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      )}
+
+      {/* Main content */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        {view === 'list' && (
+          <AdminDocsList
+            token={token}
+            onView={navigateToView}
+            onEdit={navigateToEdit}
+          />
+        )}
+        {view === 'view' && currentDoc && (
+          <AdminDocView
+            doc={currentDoc}
+            token={token}
+            onBack={navigateToList}
+            onEdit={() => navigateToEdit(currentDoc)}
+            onDeleted={navigateToList}
+          />
+        )}
+        {view === 'edit' && currentDoc && (
+          <AdminDocEdit
+            doc={currentDoc}
+            token={token}
+            onBack={() => navigateToView(currentDoc)}
+            onSaved={(updatedDoc) => {
+              setCurrentDoc(updatedDoc);
+              setView('view');
+            }}
+          />
+        )}
+      </main>
+    </div>
+  );
+}

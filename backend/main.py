@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt
 from pydantic import BaseModel, Field
@@ -57,6 +57,7 @@ app.add_middleware(
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 JWT_SECRET = os.getenv("JWT_SECRET", secrets.token_hex(32))
 ALLOWED_DOMAIN = os.getenv("ALLOWED_DOMAIN", "pucv.cl")
+ADMIN_EMAILS = os.getenv("ADMIN_EMAILS", "").split(",") if os.getenv("ADMIN_EMAILS") else []
 
 
 # ── Schemas ──────────────────────────────────
@@ -98,6 +99,18 @@ async def get_current_user(
     return user
 
 
+async def require_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Dependencia que verifica que el usuario sea ADMIN."""
+    if current_user.role != "ADMIN":
+        raise HTTPException(
+            status_code=403,
+            detail="Acceso denegado. Se requieren permisos de administrador.",
+        )
+    return current_user
+
+
 # ── Routes ───────────────────────────────────
 @app.post("/api/auth/google")
 async def google_auth(
@@ -130,7 +143,10 @@ async def google_auth(
             detail=f"Solo se permiten cuentas @{ALLOWED_DOMAIN}",
         )
 
-    # 3. Upsert — buscar o crear usuario en la BD
+        # 3. Upsert — buscar o crear usuario en la BD
+    #    Asignar rol ADMIN si el email esta en ADMIN_EMAILS
+    es_admin = email in ADMIN_EMAILS
+
     try:
         result = await db.execute(select(User).where(User.email == email))
         db_user = result.scalar_one_or_none()
@@ -139,13 +155,15 @@ async def google_auth(
             # Actualizar campos mutables (nombre/foto pueden cambiar en Google)
             db_user.full_name = user_info.get("name", db_user.full_name)
             db_user.avatar_url = user_info.get("picture", db_user.avatar_url)
+            if es_admin:
+                db_user.role = "ADMIN"
         else:
             # Primer login — registrar nuevo usuario
             db_user = User(
                 email=email,
                 full_name=user_info.get("name", ""),
                 avatar_url=user_info.get("picture"),
-                role="ESTUDIANTE",
+                role="ADMIN" if es_admin else "ESTUDIANTE",
             )
             db.add(db_user)
 
@@ -270,4 +288,146 @@ async def chat_endpoint(
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
+
+
+# ═══════════════════════════════════════════════
+# ADMIN ENDPOINTS (protegidos con require_admin)
+# ═══════════════════════════════════════════════
+
+from admin_schemas import DocumentListItem, DocumentDetail, DocumentResponse, DocumentUpdate, ReindexResponse
+from admin_service import (
+    listar_documentos as svc_listar,
+    leer_documento as svc_leer,
+    escribir_documento as svc_escribir,
+    eliminar_documento as svc_eliminar,
+    reindexar_chromadb as svc_reindexar,
+)
+
+
+@app.get(
+    "/api/admin/documents",
+    response_model=list[DocumentListItem],
+    dependencies=[Depends(require_admin)],
+)
+async def admin_list_documents():
+    """Lista todos los documentos Markdown de la base de conocimiento."""
+    try:
+        docs = svc_listar()
+        return docs
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al listar documentos: {str(e)}"
+        )
+
+
+@app.get(
+    "/api/admin/documents/{path:path}",
+    response_model=DocumentDetail,
+    dependencies=[Depends(require_admin)],
+)
+async def admin_get_document(path: str):
+    """Obtiene el contenido de un documento Markdown especifico."""
+    try:
+        doc = svc_leer(path)
+        return doc
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Documento no encontrado: {path}")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al leer documento: {str(e)}"
+        )
+
+
+@app.post(
+    "/api/admin/documents",
+    response_model=DocumentResponse,
+    dependencies=[Depends(require_admin)],
+)
+async def admin_create_document(file: UploadFile = File(...)):
+    """Sube un nuevo documento Markdown."""
+    if not file.filename or not file.filename.lower().endswith(".md"):
+        raise HTTPException(
+            status_code=400,
+            detail="Solo se permiten archivos .md"
+        )
+    try:
+        content = (await file.read()).decode("utf-8")
+        result = svc_escribir(file.filename, content, solo_crear=True)
+        return result
+    except FileExistsError:
+        raise HTTPException(
+            status_code=409,
+            detail=f"El documento ya existe: {file.filename}"
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al crear documento: {str(e)}"
+        )
+
+
+@app.put(
+    "/api/admin/documents/{path:path}",
+    response_model=DocumentResponse,
+    dependencies=[Depends(require_admin)],
+)
+async def admin_update_document(path: str, body: DocumentUpdate):
+    """Actualiza el contenido de un documento Markdown existente."""
+    try:
+        result = svc_escribir(path, body.content, solo_crear=False)
+        return result
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Documento no encontrado: {path}")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al actualizar documento: {str(e)}"
+        )
+
+
+@app.delete(
+    "/api/admin/documents/{path:path}",
+    response_model=DocumentResponse,
+    dependencies=[Depends(require_admin)],
+)
+async def admin_delete_document(path: str):
+    """Elimina un documento Markdown de la base de conocimiento."""
+    try:
+        result = svc_eliminar(path)
+        return result
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Documento no encontrado: {path}")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al eliminar documento: {str(e)}"
+        )
+
+
+@app.post(
+    "/api/admin/reindex",
+    response_model=ReindexResponse,
+    dependencies=[Depends(require_admin)],
+)
+async def admin_reindex():
+    """Re-indexa toda la base de conocimiento en ChromaDB."""
+    try:
+        result = svc_reindexar()
+        return result
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al re-indexar: {str(e)}"
+        )
+
 
