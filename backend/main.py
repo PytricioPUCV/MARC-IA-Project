@@ -53,6 +53,7 @@ app.add_middleware(
         "http://localhost:5173",
         "http://localhost:5174",
         "http://localhost:5175",
+        "https://vm43c9w7-5173.brs.devtunnels.ms"
     ],
     allow_credentials=True,
     allow_methods=["*"],

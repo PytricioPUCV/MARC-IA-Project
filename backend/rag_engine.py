@@ -53,7 +53,7 @@ def buscar_en_chromadb(consulta: str, k: int = 15) -> list:
         resultados_brutos = _procesador_instancia.buscar(consulta, k=total_docs)
         
         # Extraer palabras clave de la consulta ignorando stopwords
-        stopwords = {'como', 'cual', 'cuales', 'quien', 'quienes', 'donde', 'cuando', 'cuanto', 'esta', 'este', 'esto', 'estas', 'estos', 'tiene', 'tienen', 'son', 'sus', 'en', 'que', 'meses', 'del', 'ano', 'se', 'pueden', 'las', 'los', 'de', 'la', 'el', 'a', 'y', 'o', 'por', 'para', 'con', 'son', 'al', 'una', 'universidad', 'estudiante', 'estudiantes', 'pucv'}
+        stopwords = {'como', 'cual', 'cuales', 'quien', 'quienes', 'donde', 'cuando', 'cuanto', 'cuantos', 'cuantas', 'hay', 'esta', 'este', 'esto', 'estas', 'estos', 'tiene', 'tienen', 'son', 'sus', 'en', 'que', 'meses', 'del', 'ano', 'se', 'pueden', 'las', 'los', 'de', 'la', 'el', 'a', 'y', 'o', 'por', 'para', 'con', 'son', 'al', 'una', 'universidad', 'estudiante', 'estudiantes', 'pucv'}
         palabras_query = [strip_accents(p.lower().strip("¿?.,!()")) for p in consulta.split()]
         palabras_clave = [p for p in palabras_query if p not in stopwords and len(p) > 2]
         
