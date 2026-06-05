@@ -17,9 +17,16 @@ except ImportError:
     DIMENSION_EMBEDDING = 384  # Por defecto, aunque no podamos generar embeddings
 
 
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_DEFAULT_DB_PATH = os.path.join(_PROJECT_ROOT, "chroma_db_v2")
+
 class ProcesadorChromaDB:
-    def __init__(self, ruta_persistencia: str = "./chroma_db_v2"):
+    def __init__(self, ruta_persistencia: str = None):
         """Inicializar ChromaDB con embeddings locales"""
+        if ruta_persistencia is None or ruta_persistencia == "./chroma_db_v2":
+            # Usar ruta relativa para evitar problemas con caracteres especiales
+            ruta_persistencia = os.path.relpath(_DEFAULT_DB_PATH, start=os.getcwd())
+            
         self.cliente = chromadb.PersistentClient(
             path=ruta_persistencia,
             settings=Settings(anonymized_telemetry=False)
@@ -34,7 +41,7 @@ class ProcesadorChromaDB:
                 metadata={"hnsw:space": "cosine"}
             )
 
-    def dividir_texto(self, texto: str, tamano: int = 500) -> List[str]:
+    def dividir_texto(self, texto: str, tamano: int = 5000) -> List[str]:
         """Divide texto en fragmentos"""
         texto = re.sub(r'\s+', ' ', texto).strip()
         oraciones = re.split(r'(?<=[.!?])\s+', texto)

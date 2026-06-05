@@ -32,7 +32,7 @@ if _SCRIPTS_DIR not in sys.path:
 
 _procesador_instancia = None
 
-def buscar_en_chromadb(consulta: str, k: int = 5) -> list:
+def buscar_en_chromadb(consulta: str, k: int = 15) -> list:
     """Busca en la base de datos vectorial y devuelve lista de dicts con Hybrid Re-ranking."""
     global _procesador_instancia
     from procesar_chromadb import ProcesadorChromaDB
@@ -53,7 +53,7 @@ def buscar_en_chromadb(consulta: str, k: int = 5) -> list:
         resultados_brutos = _procesador_instancia.buscar(consulta, k=total_docs)
         
         # Extraer palabras clave de la consulta ignorando stopwords
-        stopwords = {'en', 'que', 'meses', 'del', 'ano', 'se', 'pueden', 'las', 'los', 'de', 'la', 'el', 'a', 'y', 'o', 'por', 'para', 'con', 'son', 'al', 'una', 'universidad', 'estudiante', 'estudiantes', 'pucv'}
+        stopwords = {'como', 'cual', 'cuales', 'quien', 'quienes', 'donde', 'cuando', 'cuanto', 'esta', 'este', 'esto', 'estas', 'estos', 'tiene', 'tienen', 'son', 'sus', 'en', 'que', 'meses', 'del', 'ano', 'se', 'pueden', 'las', 'los', 'de', 'la', 'el', 'a', 'y', 'o', 'por', 'para', 'con', 'son', 'al', 'una', 'universidad', 'estudiante', 'estudiantes', 'pucv'}
         palabras_query = [strip_accents(p.lower().strip("¿?.,!()")) for p in consulta.split()]
         palabras_clave = [p for p in palabras_query if p not in stopwords and len(p) > 2]
         
@@ -65,9 +65,9 @@ def buscar_en_chromadb(consulta: str, k: int = 5) -> list:
             
             for p in palabras_clave:
                 if p in titulo_lower:
-                    score += 20
+                    score += 0.15
                 if p in texto_lower:
-                    score += 10
+                    score += 0.05
             
             # El score final combina la similitud semántica (menor distancia = mejor) con el boost de keywords
             r['score_hibrido'] = score - r['distancia']
@@ -96,13 +96,13 @@ def generar_respuesta(consulta: str, documentos: list) -> str:
     
     # Construir el contexto uniendo los fragmentos recuperados
     contexto = ""
-    for i, doc in enumerate(documentos[:5], 1):
+    for i, doc in enumerate(documentos[:15], 1):
         contexto += f"Fragmento de {doc['titulo']}:\n{doc['documento']}\n\n"
         
     if not GEMINI_API_KEY:
         # Fallback a modo offline
         partes = ["Segun la informacion disponible en nuestros documentos:\n"]
-        for i, doc in enumerate(documentos[:5], 1):
+        for i, doc in enumerate(documentos[:15], 1):
             texto = doc['documento'][:500].strip()
             partes.append(f"\n📄 {doc['titulo']}:\n{texto}...")
         partes.append("\n\n*Respuesta generada sin IA (API Key no configurada)*")

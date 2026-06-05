@@ -61,7 +61,7 @@ app.add_middleware(
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 JWT_SECRET = os.getenv("JWT_SECRET", secrets.token_hex(32))
-ALLOWED_DOMAIN = os.getenv("ALLOWED_DOMAIN", "pucv.cl")
+ALLOWED_DOMAINS = [d.strip() for d in os.getenv("ALLOWED_DOMAIN", "pucv.cl,mail.pucv.cl").split(",")]
 ADMIN_EMAILS = os.getenv("ADMIN_EMAILS", "").split(",") if os.getenv("ADMIN_EMAILS") else []
 
 
@@ -149,10 +149,10 @@ async def google_auth(
     email = user_info.get("email", "")
 
     # 2. Verificar dominio institucional
-    if not email.endswith(f"@{ALLOWED_DOMAIN}"):
+    if not any(email.endswith(f"@{d}") for d in ALLOWED_DOMAINS):
         raise HTTPException(
             status_code=403,
-            detail=f"Solo se permiten cuentas @{ALLOWED_DOMAIN}",
+            detail=f"Solo se permiten cuentas institucionales ({', '.join(ALLOWED_DOMAINS)})",
         )
 
     # 3. Upsert — buscar o crear usuario en la BD
