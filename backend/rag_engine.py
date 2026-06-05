@@ -132,16 +132,51 @@ Respuesta:
         return "Lo siento, ocurrió un error temporal al procesar tu consulta. Por favor, intenta de nuevo en unos momentos."
 
 
+# ── Frases de fallback conocidas ──
+FALLBACK_PHRASES = [
+    "no tengo información",
+    "no encontré información",
+    "no puedo responder con la información disponible",
+    "no tienes esa información",
+    "no tengo esa información",
+    "no se encuentra en el contexto",
+    "no dispongo de información",
+    "no cuento con información",
+    "fuera de mi conocimiento",
+    "no encontré datos",
+    "no tengo datos",
+]
+
+
+def _detectar_fallback(respuesta: str, documentos: list) -> tuple[bool, str | None]:
+    """Detecta si la respuesta es un fallback y determina el motivo."""
+    if not documentos:
+        return True, "no_documents"
+
+    respuesta_lower = respuesta.lower()
+    for frase in FALLBACK_PHRASES:
+        if frase in respuesta_lower:
+            return True, "fallback_response"
+
+    return False, None
+
+
 def chat(consulta: str) -> dict:
     """
     Funcion principal: recibe consulta, busca documentos, genera respuesta.
+    Incluye deteccion de fallback para observabilidad.
     """
     documentos = buscar_en_chromadb(consulta, k=5)
     respuesta = generar_respuesta(consulta, documentos)
-    
+
+    is_fallback, fallback_reason = _detectar_fallback(respuesta, documentos)
+
     return {
         'consulta': consulta,
         'respuesta': respuesta,
         'documentos': documentos[:5],
-        'total_docs': len(documentos)
+        'total_docs': len(documentos),
+        'is_fallback': is_fallback,
+        'fallback_reason': fallback_reason,
     }
+

@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Brain, LogOut, Send, Sparkles, Accessibility,
-  MessageSquare, Loader2, AlertCircle, Info
+  MessageSquare, Loader2, AlertCircle, Info,
+  ThumbsUp, ThumbsDown
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -57,10 +58,69 @@ function ChatHeader() {
   );
 }
 
+/* ─── Feedback Buttons ─── */
+function FeedbackButtons({ question, answer, token }) {
+  const [selected, setSelected] = useState(null); // 'positive' | 'negative' | null
+  const [sending, setSending] = useState(false);
+
+  const handleFeedback = async (type) => {
+    if (selected || sending) return;
+    setSending(true);
+    setSelected(type);
+
+    try {
+      await fetch(`${API_BASE}/api/feedback`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          question,
+          answer,
+          feedback_type: type,
+        }),
+      });
+    } catch {
+      // Silently fail — feedback is non-critical
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="feedback-buttons">
+      <button
+        onClick={() => handleFeedback('positive')}
+        disabled={selected !== null}
+        className={`feedback-btn ${selected === 'positive' ? 'feedback-btn--positive-active' : ''} ${selected && selected !== 'positive' ? 'feedback-btn--dimmed' : ''}`}
+        aria-label="Respuesta útil"
+        title="Respuesta útil"
+      >
+        <ThumbsUp size={14} />
+      </button>
+      <button
+        onClick={() => handleFeedback('negative')}
+        disabled={selected !== null}
+        className={`feedback-btn ${selected === 'negative' ? 'feedback-btn--negative-active' : ''} ${selected && selected !== 'negative' ? 'feedback-btn--dimmed' : ''}`}
+        aria-label="Respuesta no útil"
+        title="Respuesta no útil"
+      >
+        <ThumbsDown size={14} />
+      </button>
+      {selected && (
+        <span className="feedback-thanks">
+          {selected === 'positive' ? '¡Gracias!' : 'Gracias por tu feedback'}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /* ─── Mensaje del chat ─── */
-function ChatMessage({ mensaje }) {
+function ChatMessage({ mensaje, questionText, token }) {
   const esUsuario = mensaje.rol === 'usuario';
-  
+
   return (
     <div className={`flex gap-3 ${esUsuario ? 'flex-row-reverse' : ''} animate-[slide-up_0.3s_ease-out]`}>
       <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
@@ -98,13 +158,22 @@ function ChatMessage({ mensaje }) {
             ))}
           </div>
         )}
+
+        {/* Feedback buttons — only on bot messages */}
+        {!esUsuario && questionText && (
+          <FeedbackButtons
+            question={questionText}
+            answer={mensaje.texto}
+            token={token}
+          />
+        )}
       </div>
     </div>
   );
 }
 
 /* ─── Lista de mensajes ─── */
-function ChatMessages({ mensajes, cargando, onSuggestionClick }) {
+function ChatMessages({ mensajes, cargando, onSuggestionClick, token }) {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -117,9 +186,26 @@ function ChatMessages({ mensajes, cargando, onSuggestionClick }) {
 
   return (
     <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4">
-      {mensajes.map((msg, i) => (
-        <ChatMessage key={i} mensaje={msg} />
-      ))}
+      {mensajes.map((msg, i) => {
+        // Find the preceding user message to pair question/answer for feedback
+        let questionText = null;
+        if (msg.rol === 'bot') {
+          for (let j = i - 1; j >= 0; j--) {
+            if (mensajes[j].rol === 'usuario') {
+              questionText = mensajes[j].texto;
+              break;
+            }
+          }
+        }
+        return (
+          <ChatMessage
+            key={i}
+            mensaje={msg}
+            questionText={questionText}
+            token={token}
+          />
+        );
+      })}
 
       {cargando && (
         <div className="flex gap-3 animate-[slide-up_0.3s_ease-out]">
@@ -337,7 +423,7 @@ export default function ChatDashboard() {
       <ChatHeader />
       <main className="chat-main relative">
         <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
-        <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} />
+        <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} token={token} />
         <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
       </main>
     </div>

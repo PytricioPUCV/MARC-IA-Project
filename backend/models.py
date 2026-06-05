@@ -2,12 +2,13 @@
 models.py — Entidades ORM del proyecto MARC-IA
 ───────────────────────────────────────────────
 Esquema estrictamente minimalista (Apartado 1.2).
+Tirada 3: Se agregan ChatLog y Feedback para observabilidad.
 """
 
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, String, DateTime, func
+from sqlalchemy import Boolean, ForeignKey, String, Text, DateTime, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database import Base
@@ -65,3 +66,109 @@ class User(Base):
 
     def __repr__(self) -> str:
         return f"<User {self.email} [{self.role}]>"
+
+
+class ChatLog(Base):
+    """
+    Registro de cada consulta al chat de MARC-IA.
+
+    Permite analizar patrones de uso, detectar consultas fallidas
+    y generar métricas de rendimiento del asistente.
+    """
+
+    __tablename__ = "chat_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    user_email: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    question: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+    answer: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+    is_fallback: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+    fallback_reason: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    retrieved_documents: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        index=True,
+    )
+
+    def __repr__(self) -> str:
+        fb = " [FALLBACK]" if self.is_fallback else ""
+        return f"<ChatLog {self.id}{fb}>"
+
+
+class Feedback(Base):
+    """
+    Feedback de usuarios sobre las respuestas del asistente.
+
+    Cada registro representa un 👍 (positive) o 👎 (negative)
+    asociado a un par pregunta/respuesta.
+    """
+
+    __tablename__ = "feedbacks"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    user_email: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    question: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+    answer: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+    feedback_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+    comment: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        index=True,
+    )
+
+    def __repr__(self) -> str:
+        emoji = "👍" if self.feedback_type == "positive" else "👎"
+        return f"<Feedback {emoji} {self.id}>"

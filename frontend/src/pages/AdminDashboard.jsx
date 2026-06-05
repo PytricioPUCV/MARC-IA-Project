@@ -3,17 +3,21 @@ import { useAuth } from '../contexts/AuthContext';
 import AdminDocsList from './AdminDocsList';
 import AdminDocView from './AdminDocView';
 import AdminDocEdit from './AdminDocEdit';
+import AdminAnalytics from './AdminAnalytics';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 /**
  * AdminDashboard — Panel de administracion de MARC-IA.
- * Maneja la navegacion entre vistas: lista, ver, editar.
+ * Maneja la navegacion entre vistas: lista, ver, editar, analiticas.
  */
 export default function AdminDashboard() {
   const { user, token } = useAuth();
 
-  // Estado de navegacion interna
+  // Tab principal: 'documents' | 'analytics'
+  const [mainTab, setMainTab] = useState('documents');
+
+  // Estado de navegacion interna de documentos
   // view: 'list' | 'view' | 'edit'
   const [view, setView] = useState('list');
   const [currentDoc, setCurrentDoc] = useState(null);
@@ -88,26 +92,28 @@ export default function AdminDashboard() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleReindex}
-            disabled={reindexing}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-marc-accent/15 border border-marc-accent/30 text-marc-accent text-sm font-medium hover:bg-marc-accent/25 transition-all disabled:opacity-50 cursor-pointer"
-          >
-            {reindexing ? (
-              <>
-                <span className="w-4 h-4 border-2 border-marc-accent/30 border-t-marc-accent rounded-full animate-spin" />
-                Indexando...
-              </>
-            ) : (
-              <>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
-                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                </svg>
-                Re-indexar ChromaDB
-              </>
-            )}
-          </button>
+          {mainTab === 'documents' && (
+            <button
+              onClick={handleReindex}
+              disabled={reindexing}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-marc-accent/15 border border-marc-accent/30 text-marc-accent text-sm font-medium hover:bg-marc-accent/25 transition-all disabled:opacity-50 cursor-pointer"
+            >
+              {reindexing ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-marc-accent/30 border-t-marc-accent rounded-full animate-spin" />
+                  Indexando...
+                </>
+              ) : (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                  </svg>
+                  Re-indexar ChromaDB
+                </>
+              )}
+            </button>
+          )}
 
           <a
             href="/chat"
@@ -120,6 +126,33 @@ export default function AdminDashboard() {
           </a>
         </div>
       </header>
+
+      {/* Main Tabs */}
+      <div className="admin-tabs-container">
+        <div className="admin-tabs">
+          <button
+            onClick={() => { setMainTab('documents'); navigateToList(); }}
+            className={`admin-tab ${mainTab === 'documents' ? 'admin-tab--active' : ''}`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            Documentos
+          </button>
+          <button
+            onClick={() => setMainTab('analytics')}
+            className={`admin-tab ${mainTab === 'analytics' ? 'admin-tab--active' : ''}`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+            Analíticas
+          </button>
+        </div>
+      </div>
 
       {/* Reindex result banner */}
       {reindexResult && (
@@ -142,32 +175,39 @@ export default function AdminDashboard() {
 
       {/* Main content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-        {view === 'list' && (
-          <AdminDocsList
-            token={token}
-            onView={navigateToView}
-            onEdit={navigateToEdit}
-          />
+        {mainTab === 'documents' && (
+          <>
+            {view === 'list' && (
+              <AdminDocsList
+                token={token}
+                onView={navigateToView}
+                onEdit={navigateToEdit}
+              />
+            )}
+            {view === 'view' && currentDoc && (
+              <AdminDocView
+                doc={currentDoc}
+                token={token}
+                onBack={navigateToList}
+                onEdit={() => navigateToEdit(currentDoc)}
+                onDeleted={navigateToList}
+              />
+            )}
+            {view === 'edit' && currentDoc && (
+              <AdminDocEdit
+                doc={currentDoc}
+                token={token}
+                onBack={() => navigateToView(currentDoc)}
+                onSaved={(updatedDoc) => {
+                  setCurrentDoc(updatedDoc);
+                  setView('view');
+                }}
+              />
+            )}
+          </>
         )}
-        {view === 'view' && currentDoc && (
-          <AdminDocView
-            doc={currentDoc}
-            token={token}
-            onBack={navigateToList}
-            onEdit={() => navigateToEdit(currentDoc)}
-            onDeleted={navigateToList}
-          />
-        )}
-        {view === 'edit' && currentDoc && (
-          <AdminDocEdit
-            doc={currentDoc}
-            token={token}
-            onBack={() => navigateToView(currentDoc)}
-            onSaved={(updatedDoc) => {
-              setCurrentDoc(updatedDoc);
-              setView('view');
-            }}
-          />
+        {mainTab === 'analytics' && (
+          <AdminAnalytics token={token} />
         )}
       </main>
     </div>

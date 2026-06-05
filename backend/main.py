@@ -4,8 +4,12 @@ main.py — API principal de MARC-IA (FastAPI)
 Endpoints:
   POST /api/auth/google  →  Valida token Google, upsert en BD, retorna JWT
   GET  /api/health       →  Health check
+  POST /api/chat         →  Chat RAG con logging
+  POST /api/feedback     →  Feedback de usuarios
+  GET  /api/admin/analytics/*  →  Métricas y analíticas
 """
 
+import json
 import logging
 import os
 import secrets
@@ -14,11 +18,11 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import desc, func as sa_func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +30,7 @@ load_dotenv()
 
 # ── Importar DB y modelos después de load_dotenv ──
 from database import get_db, init_db  # noqa: E402
-from models import User  # noqa: E402
+from models import User, ChatLog, Feedback  # noqa: E402
 
 logger = logging.getLogger("marc-ia")
 
@@ -67,6 +71,13 @@ class GoogleAuthRequest(BaseModel):
 
 class PreferencesUpdate(BaseModel):
     reduced_mobility: bool
+
+
+class FeedbackRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=5000)
+    answer: str = Field(..., min_length=1, max_length=10000)
+    feedback_type: str = Field(..., pattern="^(positive|negative)$")
+    comment: str | None = Field(None, max_length=2000)
 
 
 # ── Auth dependency ──────────────────────────
@@ -143,7 +154,7 @@ async def google_auth(
             detail=f"Solo se permiten cuentas @{ALLOWED_DOMAIN}",
         )
 
-        # 3. Upsert — buscar o crear usuario en la BD
+    # 3. Upsert — buscar o crear usuario en la BD
     #    Asignar rol ADMIN si el email esta en ADMIN_EMAILS
     es_admin = email in ADMIN_EMAILS
 
@@ -257,7 +268,6 @@ async def delete_account(
     return {"message": "Cuenta eliminada permanentemente"}
 
 
-
 # ── Chat endpoint ───────────────────────────
 class ChatRequest(BaseModel):
     consulta: str = Field(..., min_length=1, max_length=2000)
@@ -267,11 +277,33 @@ class ChatRequest(BaseModel):
 async def chat_endpoint(
     request: ChatRequest,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Recibe una consulta y responde usando RAG con ChromaDB + Gemini"""
+    """Recibe una consulta y responde usando RAG con ChromaDB + Gemini.
+    Registra cada consulta en chat_logs para analíticas."""
     try:
         from rag_engine import chat as rag_chat
         resultado = rag_chat(request.consulta)
+
+        # ── Guardar en ChatLog ──
+        try:
+            docs_json = json.dumps(resultado.get("documentos", []), ensure_ascii=False)
+            chat_log = ChatLog(
+                user_id=current_user.id,
+                user_email=current_user.email,
+                question=request.consulta,
+                answer=resultado.get("respuesta", ""),
+                is_fallback=resultado.get("is_fallback", False),
+                fallback_reason=resultado.get("fallback_reason"),
+                retrieved_documents=docs_json if resultado.get("documentos") else None,
+            )
+            db.add(chat_log)
+            await db.commit()
+        except Exception as log_err:
+            logger.warning("Error al guardar ChatLog: %s", log_err)
+            await db.rollback()
+            # No falla el chat si el log falla
+
         return resultado
     except ImportError as e:
         raise HTTPException(
@@ -288,6 +320,41 @@ async def chat_endpoint(
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
+
+
+# ═══════════════════════════════════════════════
+# FEEDBACK ENDPOINT (autenticado)
+# ═══════════════════════════════════════════════
+
+@app.post("/api/feedback")
+async def submit_feedback(
+    body: FeedbackRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Registra feedback (👍/👎) del usuario sobre una respuesta del chat."""
+    try:
+        feedback = Feedback(
+            user_id=current_user.id,
+            user_email=current_user.email,
+            question=body.question,
+            answer=body.answer,
+            feedback_type=body.feedback_type,
+            comment=body.comment,
+        )
+        db.add(feedback)
+        await db.commit()
+        await db.refresh(feedback)
+
+        return {
+            "message": "Feedback registrado exitosamente",
+            "id": str(feedback.id),
+            "feedback_type": feedback.feedback_type,
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error al guardar feedback: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
 
 
 # ═══════════════════════════════════════════════
@@ -431,3 +498,265 @@ async def admin_reindex():
         )
 
 
+# ═══════════════════════════════════════════════
+# ADMIN ANALYTICS ENDPOINTS
+# ═══════════════════════════════════════════════
+
+@app.get(
+    "/api/admin/analytics/summary",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_analytics_summary(db: AsyncSession = Depends(get_db)):
+    """Retorna métricas agregadas del uso del chat y feedback."""
+    try:
+        now = datetime.now(timezone.utc)
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        week_start = today_start - timedelta(days=7)
+
+        # Total consultas
+        total_q = await db.execute(select(sa_func.count(ChatLog.id)))
+        total_queries = total_q.scalar() or 0
+
+        # Consultas hoy
+        today_q = await db.execute(
+            select(sa_func.count(ChatLog.id)).where(ChatLog.created_at >= today_start)
+        )
+        queries_today = today_q.scalar() or 0
+
+        # Consultas esta semana
+        week_q = await db.execute(
+            select(sa_func.count(ChatLog.id)).where(ChatLog.created_at >= week_start)
+        )
+        queries_week = week_q.scalar() or 0
+
+        # Total fallbacks
+        fallback_q = await db.execute(
+            select(sa_func.count(ChatLog.id)).where(ChatLog.is_fallback == True)  # noqa: E712
+        )
+        total_fallbacks = fallback_q.scalar() or 0
+
+        # Fallback rate
+        fallback_rate = (total_fallbacks / total_queries * 100) if total_queries > 0 else 0
+
+        # Feedback positivo
+        pos_q = await db.execute(
+            select(sa_func.count(Feedback.id)).where(Feedback.feedback_type == "positive")
+        )
+        positive_feedback = pos_q.scalar() or 0
+
+        # Feedback negativo
+        neg_q = await db.execute(
+            select(sa_func.count(Feedback.id)).where(Feedback.feedback_type == "negative")
+        )
+        negative_feedback = neg_q.scalar() or 0
+
+        total_feedback = positive_feedback + negative_feedback
+        satisfaction_rate = (positive_feedback / total_feedback * 100) if total_feedback > 0 else 0
+
+        # Usuarios únicos
+        unique_q = await db.execute(
+            select(sa_func.count(sa_func.distinct(ChatLog.user_email)))
+        )
+        unique_users = unique_q.scalar() or 0
+
+        # Consultas por día (últimos 7 días)
+        daily_stats = []
+        for i in range(7):
+            day_start = today_start - timedelta(days=6 - i)
+            day_end = day_start + timedelta(days=1)
+            day_q = await db.execute(
+                select(sa_func.count(ChatLog.id)).where(
+                    ChatLog.created_at >= day_start,
+                    ChatLog.created_at < day_end,
+                )
+            )
+            day_fb = await db.execute(
+                select(sa_func.count(ChatLog.id)).where(
+                    ChatLog.created_at >= day_start,
+                    ChatLog.created_at < day_end,
+                    ChatLog.is_fallback == True,  # noqa: E712
+                )
+            )
+            daily_stats.append({
+                "date": day_start.strftime("%Y-%m-%d"),
+                "label": day_start.strftime("%d/%m"),
+                "queries": day_q.scalar() or 0,
+                "fallbacks": day_fb.scalar() or 0,
+            })
+
+        # Top fallback reasons
+        reasons_q = await db.execute(
+            select(
+                ChatLog.fallback_reason,
+                sa_func.count(ChatLog.id).label("count"),
+            )
+            .where(ChatLog.is_fallback == True, ChatLog.fallback_reason.isnot(None))  # noqa: E712
+            .group_by(ChatLog.fallback_reason)
+            .order_by(desc("count"))
+            .limit(5)
+        )
+        top_reasons = [
+            {"reason": r[0], "count": r[1]}
+            for r in reasons_q.all()
+        ]
+
+        return {
+            "total_queries": total_queries,
+            "queries_today": queries_today,
+            "queries_week": queries_week,
+            "total_fallbacks": total_fallbacks,
+            "fallback_rate": round(fallback_rate, 1),
+            "positive_feedback": positive_feedback,
+            "negative_feedback": negative_feedback,
+            "total_feedback": total_feedback,
+            "satisfaction_rate": round(satisfaction_rate, 1),
+            "unique_users": unique_users,
+            "daily_stats": daily_stats,
+            "top_fallback_reasons": top_reasons,
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error en analytics summary: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.get(
+    "/api/admin/analytics/failed-queries",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_failed_queries(
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Retorna las consultas fallidas (paginadas)."""
+    try:
+        offset = (page - 1) * limit
+
+        # Total
+        total_q = await db.execute(
+            select(sa_func.count(ChatLog.id)).where(ChatLog.is_fallback == True)  # noqa: E712
+        )
+        total = total_q.scalar() or 0
+
+        # Items
+        items_q = await db.execute(
+            select(ChatLog)
+            .where(ChatLog.is_fallback == True)  # noqa: E712
+            .order_by(desc(ChatLog.created_at))
+            .offset(offset)
+            .limit(limit)
+        )
+        items = items_q.scalars().all()
+
+        return {
+            "total": total,
+            "page": page,
+            "limit": limit,
+            "items": [
+                {
+                    "id": str(item.id),
+                    "question": item.question,
+                    "answer": item.answer[:300] + "..." if len(item.answer) > 300 else item.answer,
+                    "fallback_reason": item.fallback_reason,
+                    "user_email": item.user_email,
+                    "retrieved_documents": item.retrieved_documents,
+                    "created_at": item.created_at.isoformat() if item.created_at else None,
+                }
+                for item in items
+            ],
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error en failed queries: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.get(
+    "/api/admin/analytics/feedback",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_feedback_list(
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Retorna los feedbacks de usuarios (paginados)."""
+    try:
+        offset = (page - 1) * limit
+
+        total_q = await db.execute(select(sa_func.count(Feedback.id)))
+        total = total_q.scalar() or 0
+
+        items_q = await db.execute(
+            select(Feedback)
+            .order_by(desc(Feedback.created_at))
+            .offset(offset)
+            .limit(limit)
+        )
+        items = items_q.scalars().all()
+
+        return {
+            "total": total,
+            "page": page,
+            "limit": limit,
+            "items": [
+                {
+                    "id": str(item.id),
+                    "question": item.question[:200] + "..." if len(item.question) > 200 else item.question,
+                    "answer": item.answer[:200] + "..." if len(item.answer) > 200 else item.answer,
+                    "feedback_type": item.feedback_type,
+                    "comment": item.comment,
+                    "user_email": item.user_email,
+                    "created_at": item.created_at.isoformat() if item.created_at else None,
+                }
+                for item in items
+            ],
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error en feedback list: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.get(
+    "/api/admin/analytics/chat-logs",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_chat_logs(
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Retorna el historial de chat (paginado)."""
+    try:
+        offset = (page - 1) * limit
+
+        total_q = await db.execute(select(sa_func.count(ChatLog.id)))
+        total = total_q.scalar() or 0
+
+        items_q = await db.execute(
+            select(ChatLog)
+            .order_by(desc(ChatLog.created_at))
+            .offset(offset)
+            .limit(limit)
+        )
+        items = items_q.scalars().all()
+
+        return {
+            "total": total,
+            "page": page,
+            "limit": limit,
+            "items": [
+                {
+                    "id": str(item.id),
+                    "question": item.question[:200] + "..." if len(item.question) > 200 else item.question,
+                    "answer": item.answer[:200] + "..." if len(item.answer) > 200 else item.answer,
+                    "is_fallback": item.is_fallback,
+                    "fallback_reason": item.fallback_reason,
+                    "user_email": item.user_email,
+                    "created_at": item.created_at.isoformat() if item.created_at else None,
+                }
+                for item in items
+            ],
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error en chat logs: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
