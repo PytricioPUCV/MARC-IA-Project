@@ -256,6 +256,16 @@ function StepCard({ number, title, description }) {
    ═══════════════════════════════════════════ */
 export default function LandingPage() {
   const [loginOpen, setLoginOpen] = useState(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const handleActionClick = () => {
+    if (user) {
+      navigate('/chat');
+    } else {
+      setLoginOpen(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-marc-surface text-white overflow-x-hidden">
@@ -291,9 +301,9 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <button onClick={() => setLoginOpen(true)}
+            <button onClick={handleActionClick}
               className="group w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-marc-primary to-marc-accent text-white font-semibold text-base sm:text-lg hover:shadow-2xl hover:shadow-marc-primary/30 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer">
-              Comenzar ahora
+              {user ? 'Ir al Chat' : 'Comenzar ahora'}
               <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
             </button>
             <a href="#caracteristicas"
@@ -384,9 +394,9 @@ export default function LandingPage() {
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-white mb-6">Pronto estará disponible</h2>
           <p className="text-marc-text-muted text-base sm:text-lg mb-8 sm:mb-10 max-w-xl mx-auto">Una nueva forma de acceder a información institucional está en camino. Inteligente, rápida y siempre disponible.</p>
-          <button onClick={() => setLoginOpen(true)}
+          <button onClick={handleActionClick}
             className="group px-10 py-4 rounded-2xl bg-gradient-to-r from-marc-primary to-marc-accent text-white font-semibold text-lg hover:shadow-2xl hover:shadow-marc-primary/30 transition-all duration-300 inline-flex items-center gap-2 cursor-pointer">
-            Acceder a MARC-IA
+            {user ? 'Volver a MARC-IA' : 'Acceder a MARC-IA'}
             <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
           </button>
         </div>

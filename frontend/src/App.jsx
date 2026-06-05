@@ -48,6 +48,12 @@ function App() {
               }
             />
 
+            {/* Public Info — Landing page viewable even if logged in */}
+            <Route
+              path="/info"
+              element={<LandingPage />}
+            />
+
             {/* Private — Chat Dashboard */}
             <Route
               path="/chat"

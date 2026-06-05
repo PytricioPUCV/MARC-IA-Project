@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Brain, LogOut, Send, Sparkles, Accessibility,
   MessageSquare, Loader2, AlertCircle, Info,
-  ThumbsUp, ThumbsDown, Menu
+  ThumbsUp, ThumbsDown, Menu, Home
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ChatSidebar from '../components/ChatSidebar';
@@ -38,7 +38,16 @@ function ChatHeader({ onMenuClick }) {
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <button
+          onClick={() => navigate('/info')}
+          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-white hover:border-marc-primary/40 text-sm transition-all duration-200 cursor-pointer group"
+          aria-label="Volver al inicio"
+          title="Volver al inicio"
+        >
+          <Home size={18} className="group-hover:-translate-y-0.5 transition-transform" />
+          <span className="hidden sm:inline">Inicio</span>
+        </button>
         <button
           onClick={() => navigate('/profile')}
           className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-marc-surface-card/60 border border-marc-border/50 cursor-pointer hover:border-marc-primary/40 transition-all duration-200"
