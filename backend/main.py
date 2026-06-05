@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import secrets
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
@@ -30,7 +31,7 @@ load_dotenv()
 
 # ── Importar DB y modelos después de load_dotenv ──
 from database import get_db, init_db  # noqa: E402
-from models import User, ChatLog, Feedback  # noqa: E402
+from models import User, ChatLog, Feedback, ChatSession, Message  # noqa: E402
 
 logger = logging.getLogger("marc-ia")
 
@@ -268,11 +269,117 @@ async def delete_account(
     return {"message": "Cuenta eliminada permanentemente"}
 
 
-# ── Chat endpoint ───────────────────────────
+# ── Session & Chat Schemas ──────────────────
+class ChatSessionResponse(BaseModel):
+    id: uuid.UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+class MessageResponse(BaseModel):
+    id: uuid.UUID
+    role: str
+    content: str
+    created_at: datetime
+
 class ChatRequest(BaseModel):
     consulta: str = Field(..., min_length=1, max_length=2000)
+    session_id: uuid.UUID | None = None
 
+# ── Session endpoints ───────────────────────
+@app.get("/api/sessions", response_model=list[ChatSessionResponse])
+async def list_sessions(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lista las sesiones de chat del usuario."""
+    try:
+        result = await db.execute(
+            select(ChatSession)
+            .where(ChatSession.user_id == current_user.id)
+            .order_by(desc(ChatSession.updated_at))
+        )
+        return result.scalars().all()
+    except SQLAlchemyError as exc:
+        logger.error("Error al listar sesiones: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
 
+@app.post("/api/sessions", response_model=ChatSessionResponse)
+async def create_session(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Crea una nueva sesión vacía."""
+    try:
+        session = ChatSession(
+            user_id=current_user.id,
+            title="Nueva conversación",
+        )
+        db.add(session)
+        await db.commit()
+        await db.refresh(session)
+        return session
+    except SQLAlchemyError as exc:
+        logger.error("Error al crear sesión: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+@app.get("/api/sessions/{session_id}/messages", response_model=list[MessageResponse])
+async def list_messages(
+    session_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Obtiene los mensajes de una sesión específica."""
+    try:
+        # Validar que la sesión sea del usuario
+        result = await db.execute(
+            select(ChatSession).where(
+                ChatSession.id == session_id,
+                ChatSession.user_id == current_user.id,
+            )
+        )
+        session = result.scalar_one_or_none()
+        if not session:
+            raise HTTPException(status_code=404, detail="Sesión no encontrada")
+
+        msgs_result = await db.execute(
+            select(Message)
+            .where(Message.session_id == session_id)
+            .order_by(Message.created_at)
+        )
+        return msgs_result.scalars().all()
+    except SQLAlchemyError as exc:
+        logger.error("Error al listar mensajes: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+@app.delete("/api/sessions/{session_id}")
+async def delete_session(
+    session_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Elimina una sesión y sus mensajes asociados."""
+    try:
+        result = await db.execute(
+            select(ChatSession).where(
+                ChatSession.id == session_id,
+                ChatSession.user_id == current_user.id,
+            )
+        )
+        session = result.scalar_one_or_none()
+        if not session:
+            raise HTTPException(status_code=404, detail="Sesión no encontrada")
+
+        await db.delete(session)
+        await db.commit()
+        return {"message": "Sesión eliminada"}
+    except SQLAlchemyError as exc:
+        logger.error("Error al eliminar sesión: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+# ── Chat endpoint ───────────────────────────
 @app.post("/api/chat")
 async def chat_endpoint(
     request: ChatRequest,
@@ -282,9 +389,55 @@ async def chat_endpoint(
     """Recibe una consulta y responde usando RAG con ChromaDB + Gemini.
     Registra cada consulta en chat_logs para analíticas."""
     try:
+        # 1. Manejo de sesión
+        session_id = request.session_id
+        if session_id:
+            # Validar sesión existente
+            result = await db.execute(
+                select(ChatSession).where(
+                    ChatSession.id == session_id,
+                    ChatSession.user_id == current_user.id,
+                )
+            )
+            chat_session = result.scalar_one_or_none()
+            if not chat_session:
+                raise HTTPException(status_code=404, detail="Sesión no encontrada")
+        else:
+            # Crear nueva sesión
+            titulo = request.consulta[:50] + ("..." if len(request.consulta) > 50 else "")
+            chat_session = ChatSession(
+                user_id=current_user.id,
+                title=titulo,
+            )
+            db.add(chat_session)
+            await db.flush() # Para obtener el ID
+            session_id = chat_session.id
+
+        # Guardar mensaje de usuario
+        user_msg = Message(
+            session_id=session_id,
+            user_id=current_user.id,
+            role="usuario",
+            content=request.consulta,
+        )
+        db.add(user_msg)
+        await db.flush()
+
         from rag_engine import chat as rag_chat
         resultado = rag_chat(request.consulta)
 
+        # Guardar mensaje del bot
+        bot_msg = Message(
+            session_id=session_id,
+            user_id=None,
+            role="bot",
+            content=resultado.get("respuesta", ""),
+        )
+        db.add(bot_msg)
+
+        # Actualizar sesión
+        chat_session.updated_at = sa_func.now()
+        
         # ── Guardar en ChatLog ──
         try:
             docs_json = json.dumps(resultado.get("documentos", []), ensure_ascii=False)
@@ -298,13 +451,17 @@ async def chat_endpoint(
                 retrieved_documents=docs_json if resultado.get("documentos") else None,
             )
             db.add(chat_log)
-            await db.commit()
         except Exception as log_err:
-            logger.warning("Error al guardar ChatLog: %s", log_err)
-            await db.rollback()
-            # No falla el chat si el log falla
+            logger.warning("Error al preparar ChatLog: %s", log_err)
+            # Ignoramos el error, continuará el commit general
 
+        await db.commit()
+        
+        # Añadir session_id a la respuesta
+        resultado["session_id"] = str(session_id)
         return resultado
+    except HTTPException:
+        raise
     except ImportError as e:
         raise HTTPException(
             status_code=503,

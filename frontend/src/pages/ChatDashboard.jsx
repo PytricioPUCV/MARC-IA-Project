@@ -3,14 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import {
   Brain, LogOut, Send, Sparkles, Accessibility,
   MessageSquare, Loader2, AlertCircle, Info,
-  ThumbsUp, ThumbsDown
+  ThumbsUp, ThumbsDown, Menu
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import ChatSidebar from '../components/ChatSidebar';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 /* ─── Header ─── */
-function ChatHeader() {
+function ChatHeader({ onMenuClick }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -22,6 +23,13 @@ function ChatHeader() {
   return (
     <header className="chat-header">
       <div className="flex items-center gap-3">
+        <button
+          onClick={onMenuClick}
+          className="md:hidden p-2 -ml-2 text-marc-text-muted hover:text-white transition-colors cursor-pointer"
+          aria-label="Abrir menú"
+        >
+          <Menu size={24} />
+        </button>
         <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-marc-primary to-marc-accent flex items-center justify-center shadow-lg shadow-marc-primary/20">
           <Brain size={18} className="text-white" />
         </div>
@@ -343,9 +351,90 @@ export default function ChatDashboard() {
   const [mensajes, setMensajes] = useState([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
+  
+  const [sessions, setSessions] = useState([]);
+  const [currentSessionId, setCurrentSessionId] = useState(null);
+  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
   const [accessibilityMode, setAccessibilityMode] = useState(() => {
     return user?.reduced_mobility ?? localStorage.getItem('marc-ia-accessibility') === 'true';
   });
+
+  const fetchSessions = async () => {
+    try {
+      setLoadingSessions(true);
+      const res = await fetch(`${API_BASE}/api/sessions`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSessions(data);
+      }
+    } catch {
+      // silenciar error de sesiones
+    } finally {
+      setLoadingSessions(false);
+    }
+  };
+
+  useEffect(() => {
+    if (token) {
+      fetchSessions();
+    }
+  }, [token]);
+
+  const loadMessages = async (sessionId) => {
+    try {
+      setCargando(true);
+      setMensajes([]);
+      const res = await fetch(`${API_BASE}/api/sessions/${sessionId}/messages`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMensajes(data.map(m => ({
+          rol: m.role === 'usuario' ? 'usuario' : 'bot',
+          texto: m.content,
+          documentos: []
+        })));
+      }
+    } catch {
+      setError('Error al cargar mensajes de la sesión');
+    } finally {
+      setCargando(false);
+      setIsSidebarOpen(false);
+    }
+  };
+
+  const handleSelectSession = (sessionId) => {
+    setCurrentSessionId(sessionId);
+    loadMessages(sessionId);
+  };
+
+  const handleNewChat = () => {
+    setCurrentSessionId(null);
+    setMensajes([]);
+    setIsSidebarOpen(false);
+  };
+
+  const handleDeleteSession = async (sessionId) => {
+    if (!window.confirm('¿Seguro que quieres eliminar esta conversación?')) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/sessions/${sessionId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setSessions(prev => prev.filter(s => s.id !== sessionId));
+        if (currentSessionId === sessionId) {
+          handleNewChat();
+        }
+      }
+    } catch {
+      // silenciar error
+    }
+  };
 
   const toggleAccessibility = async () => {
     const next = !accessibilityMode;
@@ -379,7 +468,10 @@ export default function ChatDashboard() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ consulta: texto }),
+        body: JSON.stringify({ 
+          consulta: texto,
+          session_id: currentSessionId
+        }),
       });
 
       if (!response.ok) {
@@ -388,6 +480,11 @@ export default function ChatDashboard() {
       }
 
       const data = await response.json();
+
+      if (data.session_id && data.session_id !== currentSessionId) {
+        setCurrentSessionId(data.session_id);
+        fetchSessions();
+      }
 
       setMensajes((prev) => [
         ...prev,
@@ -398,7 +495,6 @@ export default function ChatDashboard() {
         },
       ]);
     } catch (err) {
-      // Sanitizar errores técnicos para mostrar mensaje amigable
       let mensajeError = 'Lo siento, ocurrió un error al procesar tu consulta. Por favor, intenta de nuevo en unos momentos.';
       if (err.message && err.message.includes('429')) {
         mensajeError = 'El servicio está temporalmente saturado. Por favor, espera unos minutos e intenta de nuevo. 🙏';
@@ -419,13 +515,25 @@ export default function ChatDashboard() {
   };
 
   return (
-    <div className="chat-layout">
-      <ChatHeader />
-      <main className="chat-main relative">
-        <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
-        <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} token={token} />
-        <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
-      </main>
+    <div className="chat-layout h-screen overflow-hidden">
+      <ChatHeader onMenuClick={() => setIsSidebarOpen(true)} />
+      <div className="flex flex-1 overflow-hidden relative">
+        <ChatSidebar 
+          sessions={sessions}
+          currentSessionId={currentSessionId}
+          loadingSessions={loadingSessions}
+          onSelectSession={handleSelectSession}
+          onNewChat={handleNewChat}
+          onDeleteSession={handleDeleteSession}
+          isOpen={isSidebarOpen}
+          setIsOpen={setIsSidebarOpen}
+        />
+        <main className="chat-main flex-1 overflow-hidden relative flex flex-col">
+          <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
+          <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} token={token} />
+          <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
+        </main>
+      </div>
     </div>
   );
 }
