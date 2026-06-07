@@ -45,9 +45,12 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 ### Características Principales
 
 - 🔐 **Autenticación Institucional** — Login exclusivo con cuentas `@mail.pucv.cl` vía Google OAuth 2.0
-- 💾 **Persistencia de Usuarios** — Registro automático en PostgreSQL al primer inicio de sesión (Upsert)
-- 🛡️ **Control de Acceso (RBAC)** — Sistema de roles (`ESTUDIANTE` / Admin) para futuras vistas administrativas
-- ♿ **Accesibilidad** — Toggle de movilidad reducida integrado en la interfaz de chat
+- 💾 **Historial y Persistencia** — Guardado automático de usuarios, sesiones de chat y mensajes en PostgreSQL
+- 💬 **RAG Avanzado** — Respuestas precisas sobre documentos con visualización de fuentes referenciadas
+- 📍 **Reconocimiento de Edificios** — Detección automática de dependencias (ej. IBC) e inyección visual de fachadas
+- ♿ **Accesibilidad Integral** — Preferencia de movilidad reducida (Rutas accesibles priorizadas) y feedback visual (♿)
+- 📊 **Feedback y Analíticas** — Sistema de calificación de respuestas (👍/👎) y registro detallado para métricas de uso
+- 🛡️ **Control de Acceso (RBAC)** — Sistema de roles (`ESTUDIANTE` / Admin) para vistas administrativas
 - 🎨 **UI Moderna** — Diseño dark premium con glassmorphism, gradientes y micro-animaciones
 - 📱 **Mobile-First** — Diseño responsivo optimizado para dispositivos móviles
 
@@ -269,7 +272,7 @@ docker exec marcia-postgres psql -U marcia -d marcia_db -c "\dt"
 
 ## 📂 Estructura del Proyecto
 
-```
+```text
 MARC-IA-Project/
 ├── docker-compose.yml          # Orquestación: PostgreSQL 16 + volumen
 ├── README.md
@@ -279,27 +282,42 @@ MARC-IA-Project/
 │   ├── .env                    # Variables de entorno (no versionado)
 │   ├── .env.example            # Plantilla de variables de entorno
 │   ├── requirements.txt        # Dependencias Python
-│   ├── main.py                 # App FastAPI — endpoints y lifespan
+│   ├── main.py                 # App FastAPI — endpoints, static files y lifespan
 │   ├── database.py             # Motor async SQLAlchemy + get_db()
-│   ├── models.py               # Entidad ORM User
+│   ├── models.py               # Entidades ORM (User, ChatSession, ChatLog, etc.)
+│   ├── rag_engine.py           # Motor RAG (ChromaDB + Gemini AI)
 │   └── venv/                   # Entorno virtual (no versionado)
 │
-└── frontend/
-    ├── .env                    # Variables Vite (no versionado)
-    ├── package.json
-    ├── vite.config.js
-    ├── index.html
-    └── src/
-        ├── main.jsx            # Punto de entrada React
-        ├── App.jsx             # Router: PublicRoute + PrivateRoute
-        ├── index.css           # Estilos globales + design tokens
-        ├── contexts/
-        │   └── AuthContext.jsx # Estado global de autenticación
-        ├── components/
-        │   └── PrivateRoute.jsx# Guard de rutas protegidas
-        └── pages/
-            ├── LandingPage.jsx # Página de inicio + modal login Google
-            └── ChatDashboard.jsx # Dashboard de chat (ruta /chat)
+├── frontend/
+│   ├── .env                    # Variables Vite (no versionado)
+│   ├── package.json
+│   ├── vite.config.js          # Configuración Vite + proxy /api y /assets
+│   ├── index.html
+│   └── src/
+│       ├── main.jsx            # Punto de entrada React
+│       ├── App.jsx             # Router: PublicRoute + PrivateRoute
+│       ├── index.css           # Estilos globales + design tokens
+│       ├── contexts/
+│       │   └── AuthContext.jsx # Estado global de autenticación
+│       ├── components/
+│       │   └── PrivateRoute.jsx# Guard de rutas protegidas
+│       └── pages/
+│           ├── LandingPage.jsx   # Página de inicio + login Google
+│           ├── ChatDashboard.jsx # Dashboard principal de chat RAG
+│           └── UserProfile.jsx   # Preferencias (ej: movilidad reducida)
+│
+├── documentos/                 # Base de conocimiento (archivos TXT/MD para el RAG)
+│   └── Marc-IA Base de Conocimiento/
+│
+├── public_assets/              # Archivos estáticos públicos (servidos por backend)
+│   └── building-images/        # Imágenes de fachadas de edificios institucionales
+│
+├── scripts/                    # Scripts de administración e indexación vectorial
+│   ├── indexar_base_conocimiento.py
+│   ├── indexar_por_lotes.py
+│   └── procesar_chromadb.py
+│
+└── chroma_db_v2/               # Base de datos vectorial persistente de ChromaDB
 ```
 
 ---
