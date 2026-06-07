@@ -75,15 +75,74 @@ function ChatHeader({ onMenuClick }) {
   );
 }
 
+/* ─── Feedback Modal ─── */
+function FeedbackModal({ isOpen, onClose, onSubmit, feedbackType }) {
+  const [rating, setRating] = useState(7);
+  const [comment, setComment] = useState('');
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="feedback-modal-overlay">
+      <div className="feedback-modal">
+        <h3 className="feedback-modal-title">
+          {feedbackType === 'positive' ? '¡Qué bueno que te sirvió! 👍' : 'Ayúdanos a mejorar 👎'}
+        </h3>
+        <p className="feedback-modal-subtitle">
+          Por favor evalúa la respuesta (1 al 7)
+        </p>
+        
+        <div className="rating-selector">
+          {[1, 2, 3, 4, 5, 6, 7].map(num => (
+            <button
+              key={num}
+              onClick={() => setRating(num)}
+              className={`rating-btn ${rating === num ? 'active' : ''}`}
+            >
+              {num}
+            </button>
+          ))}
+        </div>
+
+        <textarea
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="Comentario opcional..."
+          className="feedback-textarea"
+          maxLength={2000}
+        />
+
+        <div className="feedback-modal-actions">
+          <button onClick={onClose} className="feedback-btn-cancel">
+            Cancelar
+          </button>
+          <button onClick={() => onSubmit(rating, comment)} className="feedback-btn-submit">
+            Enviar Feedback
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Feedback Buttons ─── */
-function FeedbackButtons({ question, answer, token }) {
+function FeedbackButtons({ question, answer, token, sessionId }) {
   const [selected, setSelected] = useState(null); // 'positive' | 'negative' | null
   const [sending, setSending] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [pendingType, setPendingType] = useState(null);
 
-  const handleFeedback = async (type) => {
+  const openModal = (type) => {
+    if (selected || sending) return;
+    setPendingType(type);
+    setModalOpen(true);
+  };
+
+  const handleFeedbackSubmit = async (rating, comment) => {
+    setModalOpen(false);
     if (selected || sending) return;
     setSending(true);
-    setSelected(type);
+    setSelected(pendingType);
 
     try {
       await fetch(`${API_BASE}/api/feedback`, {
@@ -95,7 +154,10 @@ function FeedbackButtons({ question, answer, token }) {
         body: JSON.stringify({
           question,
           answer,
-          feedback_type: type,
+          feedback_type: pendingType,
+          rating,
+          comment,
+          session_id: sessionId,
         }),
       });
     } catch {
@@ -106,36 +168,45 @@ function FeedbackButtons({ question, answer, token }) {
   };
 
   return (
-    <div className="feedback-buttons">
-      <button
-        onClick={() => handleFeedback('positive')}
-        disabled={selected !== null}
-        className={`feedback-btn ${selected === 'positive' ? 'feedback-btn--positive-active' : ''} ${selected && selected !== 'positive' ? 'feedback-btn--dimmed' : ''}`}
-        aria-label="Respuesta útil"
-        title="Respuesta útil"
-      >
-        <ThumbsUp size={14} />
-      </button>
-      <button
-        onClick={() => handleFeedback('negative')}
-        disabled={selected !== null}
-        className={`feedback-btn ${selected === 'negative' ? 'feedback-btn--negative-active' : ''} ${selected && selected !== 'negative' ? 'feedback-btn--dimmed' : ''}`}
-        aria-label="Respuesta no útil"
-        title="Respuesta no útil"
-      >
-        <ThumbsDown size={14} />
-      </button>
-      {selected && (
-        <span className="feedback-thanks">
-          {selected === 'positive' ? '¡Gracias!' : 'Gracias por tu feedback'}
-        </span>
-      )}
-    </div>
+    <>
+      <div className="feedback-buttons">
+        <button
+          onClick={() => openModal('positive')}
+          disabled={selected !== null}
+          className={`feedback-btn ${selected === 'positive' ? 'feedback-btn--positive-active' : ''} ${selected && selected !== 'positive' ? 'feedback-btn--dimmed' : ''}`}
+          aria-label="Respuesta útil"
+          title="Respuesta útil"
+        >
+          <ThumbsUp size={14} />
+        </button>
+        <button
+          onClick={() => openModal('negative')}
+          disabled={selected !== null}
+          className={`feedback-btn ${selected === 'negative' ? 'feedback-btn--negative-active' : ''} ${selected && selected !== 'negative' ? 'feedback-btn--dimmed' : ''}`}
+          aria-label="Respuesta no útil"
+          title="Respuesta no útil"
+        >
+          <ThumbsDown size={14} />
+        </button>
+        {selected && (
+          <span className="feedback-thanks">
+            {selected === 'positive' ? '¡Gracias por tu feedback!' : 'Gracias por tu feedback!'}
+          </span>
+        )}
+      </div>
+
+      <FeedbackModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleFeedbackSubmit}
+        feedbackType={pendingType}
+      />
+    </>
   );
 }
 
 /* ─── Mensaje del chat ─── */
-function ChatMessage({ mensaje, questionText, token }) {
+function ChatMessage({ mensaje, questionText, token, sessionId }) {
   const esUsuario = mensaje.rol === 'usuario';
 
   return (
@@ -182,6 +253,7 @@ function ChatMessage({ mensaje, questionText, token }) {
             question={questionText}
             answer={mensaje.texto}
             token={token}
+            sessionId={sessionId}
           />
         )}
       </div>
@@ -190,7 +262,7 @@ function ChatMessage({ mensaje, questionText, token }) {
 }
 
 /* ─── Lista de mensajes ─── */
-function ChatMessages({ mensajes, cargando, onSuggestionClick, token }) {
+function ChatMessages({ mensajes, cargando, onSuggestionClick, token, sessionId }) {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -220,6 +292,7 @@ function ChatMessages({ mensajes, cargando, onSuggestionClick, token }) {
             mensaje={msg}
             questionText={questionText}
             token={token}
+            sessionId={sessionId}
           />
         );
       })}
@@ -539,7 +612,7 @@ export default function ChatDashboard() {
         />
         <main className="chat-main flex-1 overflow-hidden relative flex flex-col">
           <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
-          <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} token={token} />
+          <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} token={token} sessionId={currentSessionId} />
           <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
         </main>
       </div>

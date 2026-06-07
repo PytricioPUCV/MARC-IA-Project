@@ -159,9 +159,22 @@ class Feedback(Base):
         String(20),
         nullable=False,
     )
+    rating: Mapped[int] = mapped_column(
+        default=7,
+        nullable=False,
+    )
     comment: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
+    )
+    session_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("chat_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        nullable=True,
+        index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

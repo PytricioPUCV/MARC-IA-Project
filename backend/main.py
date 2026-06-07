@@ -79,7 +79,10 @@ class FeedbackRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=5000)
     answer: str = Field(..., min_length=1, max_length=10000)
     feedback_type: str = Field(..., pattern="^(positive|negative)$")
+    rating: int = Field(..., ge=1, le=7)
     comment: str | None = Field(None, max_length=2000)
+    session_id: uuid.UUID | None = None
+    message_id: uuid.UUID | None = None
 
 
 # ── Auth dependency ──────────────────────────
@@ -490,7 +493,7 @@ async def submit_feedback(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Registra feedback (👍/👎) del usuario sobre una respuesta del chat."""
+    """Registra feedback detallado del usuario sobre una respuesta del chat."""
     try:
         feedback = Feedback(
             user_id=current_user.id,
@@ -498,7 +501,10 @@ async def submit_feedback(
             question=body.question,
             answer=body.answer,
             feedback_type=body.feedback_type,
+            rating=body.rating,
             comment=body.comment,
+            session_id=body.session_id,
+            message_id=body.message_id,
         )
         db.add(feedback)
         await db.commit()
