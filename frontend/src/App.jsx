@@ -7,6 +7,7 @@ import LandingPage from './pages/LandingPage';
 import ChatDashboard from './pages/ChatDashboard';
 import UserProfile from './pages/UserProfile';
 import AdminDashboard from './pages/AdminDashboard';
+import SuggestionsPage from './pages/SuggestionsPage';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -70,6 +71,16 @@ function App() {
               element={
                 <PrivateRoute>
                   <UserProfile />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Private — Suggestions */}
+            <Route
+              path="/suggestions"
+              element={
+                <PrivateRoute>
+                  <SuggestionsPage />
                 </PrivateRoute>
               }
             />

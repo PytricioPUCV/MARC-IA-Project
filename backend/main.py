@@ -33,7 +33,8 @@ load_dotenv()
 
 # ── Importar DB y modelos después de load_dotenv ──
 from database import get_db, init_db  # noqa: E402
-from models import User, ChatLog, Feedback, ChatSession, Message  # noqa: E402
+from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion  # noqa: E402
+from suggestion_schemas import SuggestionCreate, SuggestionResponse, SuggestionUpdateStatus
 
 logger = logging.getLogger("marc-ia")
 
@@ -541,6 +542,91 @@ async def chat_endpoint(
             status_code=500,
             detail=f"Error procesando consulta: {str(e)}"
         )
+
+# ═══════════════════════════════════════════════
+# SUGGESTIONS ENDPOINTS
+# ═══════════════════════════════════════════════
+
+@app.post("/api/suggestions")
+async def create_suggestion(
+    suggestion_in: SuggestionCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Permite a un usuario autenticado enviar una sugerencia o reporte de avería."""
+    new_suggestion = Suggestion(
+        user_id=current_user.id,
+        user_email=current_user.email,
+        title=suggestion_in.title,
+        description=suggestion_in.description,
+        status="Pendiente"
+    )
+    db.add(new_suggestion)
+    await db.commit()
+    await db.refresh(new_suggestion)
+    
+    return {
+        "message": "Sugerencia enviada para validación",
+        "suggestion": {
+            "id": str(new_suggestion.id),
+            "title": new_suggestion.title,
+            "description": new_suggestion.description,
+            "status": new_suggestion.status,
+            "created_at": new_suggestion.created_at
+        }
+    }
+
+
+@app.get("/api/admin/suggestions/pending")
+async def get_pending_suggestions(
+    admin_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """Devuelve la lista de sugerencias pendientes para los administradores."""
+    result = await db.execute(
+        select(Suggestion)
+        .where(Suggestion.status == "Pendiente")
+        .order_by(desc(Suggestion.created_at))
+    )
+    suggestions = result.scalars().all()
+    return suggestions
+
+
+@app.patch("/api/admin/suggestions/{suggestion_id}/approve")
+async def approve_suggestion(
+    suggestion_id: uuid.UUID,
+    admin_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """Aprueba una sugerencia pendiente."""
+    result = await db.execute(select(Suggestion).where(Suggestion.id == suggestion_id))
+    suggestion = result.scalar_one_or_none()
+    
+    if not suggestion:
+        raise HTTPException(status_code=404, detail="Sugerencia no encontrada")
+    
+    if suggestion.status == "Aprobada":
+        return {
+            "message": "La sugerencia ya estaba aprobada",
+            "suggestion": {
+                "id": str(suggestion.id),
+                "status": suggestion.status
+            }
+        }
+
+    suggestion.status = "Aprobada"
+    suggestion.validated_at = sa_func.now()
+    suggestion.validated_by = admin_user.email
+    
+    await db.commit()
+    
+    return {
+        "message": "Sugerencia aprobada correctamente",
+        "suggestion": {
+            "id": str(suggestion.id),
+            "status": suggestion.status
+        }
+    }
 
 
 @app.get("/api/health")

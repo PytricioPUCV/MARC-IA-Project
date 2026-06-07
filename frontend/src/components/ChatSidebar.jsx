@@ -1,4 +1,5 @@
-import { Plus, MessageSquare, Trash2, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, Loader2, ChevronLeft, ChevronRight, Lightbulb } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function ChatSidebar({
   sessions,
@@ -82,6 +83,17 @@ export default function ChatSidebar({
               </div>
             ))
           )}
+        </div>
+
+        {/* Sidebar Footer */}
+        <div className="p-3 border-t border-marc-border/50">
+          <Link
+            to="/suggestions"
+            className="flex items-center gap-3 w-full p-3 rounded-xl bg-transparent border border-transparent text-marc-text-muted hover:bg-marc-surface-card/60 hover:border-marc-border/50 hover:text-white transition-all duration-200"
+          >
+            <Lightbulb size={16} />
+            <span className="flex-1 text-sm text-left">Sugerencias y Reportes</span>
+          </Link>
         </div>
       </aside>
 
