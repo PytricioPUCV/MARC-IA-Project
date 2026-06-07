@@ -311,6 +311,14 @@ class Suggestion(Base):
         String(255),
         nullable=True,
     )
+    kb_document_path: Mapped[str | None] = mapped_column(
+        String(512),
+        nullable=True,
+    )
+    indexed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
 
     def __repr__(self) -> str:
         return f"<Suggestion {self.id} - {self.status}>"

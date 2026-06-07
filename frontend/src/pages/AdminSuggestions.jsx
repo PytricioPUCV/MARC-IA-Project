@@ -6,6 +6,8 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 export default function AdminSuggestions({ token }) {
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [approvingId, setApprovingId] = useState(null);
+  const [rejectingId, setRejectingId] = useState(null);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -29,22 +31,48 @@ export default function AdminSuggestions({ token }) {
   };
 
   const handleApprove = async (id) => {
-    if (!window.confirm('¿Confirmas que deseas aprobar esta sugerencia?')) return;
+    if (!window.confirm('¿Confirmas que deseas aprobar esta sugerencia y sincronizarla con la base de conocimiento?')) return;
 
+    setApprovingId(id);
     try {
       const res = await fetch(`${API_BASE}/api/admin/suggestions/${id}/approve`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      if (!res.ok) throw new Error('Error al aprobar sugerencia');
+      if (!res.ok) throw new Error('Error al aprobar sugerencia y sincronizar base de conocimiento');
       
-      showToast('Sugerencia aprobada correctamente', 'success');
+      showToast('Sugerencia aprobada y sincronizada con la base de conocimiento', 'success');
       
       // Remove from list
       setSuggestions(prev => prev.filter(s => s.id !== id));
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+  const handleReject = async (id) => {
+    if (!window.confirm('¿Confirmas que deseas rechazar esta sugerencia? No se añadirá a la base de conocimiento.')) return;
+
+    setRejectingId(id);
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/suggestions/${id}/reject`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (!res.ok) throw new Error('Error al rechazar sugerencia');
+      
+      showToast('Sugerencia rechazada correctamente', 'success');
+      
+      // Remove from list
+      setSuggestions(prev => prev.filter(s => s.id !== id));
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setRejectingId(null);
     }
   };
 
@@ -107,12 +135,36 @@ export default function AdminSuggestions({ token }) {
                   <p>{sug.user_email || 'Usuario anónimo'}</p>
                   <p>{new Date(sug.created_at).toLocaleString('es-CL')}</p>
                 </div>
-                <button
-                  onClick={() => handleApprove(sug.id)}
-                  className="px-4 py-2 bg-marc-primary/10 border border-marc-primary/30 hover:bg-marc-primary/20 hover:border-marc-primary/50 text-marc-primary text-sm font-medium rounded-lg transition-colors cursor-pointer"
-                >
-                  Validar
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleReject(sug.id)}
+                    disabled={rejectingId === sug.id || approvingId === sug.id}
+                    className={`px-4 py-2 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 hover:border-red-500/50 text-red-400 text-sm font-medium rounded-lg transition-colors cursor-pointer flex items-center gap-2 ${(rejectingId === sug.id || approvingId === sug.id) ? 'opacity-70 cursor-not-allowed' : ''}`}
+                  >
+                    {rejectingId === sug.id ? (
+                      <>
+                        <Loader2 className="animate-spin" size={16} />
+                        Rechazando...
+                      </>
+                    ) : (
+                      'Rechazar'
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleApprove(sug.id)}
+                    disabled={approvingId === sug.id || rejectingId === sug.id}
+                    className={`px-4 py-2 bg-marc-primary/10 border border-marc-primary/30 hover:bg-marc-primary/20 hover:border-marc-primary/50 text-marc-primary text-sm font-medium rounded-lg transition-colors cursor-pointer flex items-center gap-2 ${(approvingId === sug.id || rejectingId === sug.id) ? 'opacity-70 cursor-not-allowed' : ''}`}
+                  >
+                    {approvingId === sug.id ? (
+                      <>
+                        <Loader2 className="animate-spin" size={16} />
+                        Sincronizando...
+                      </>
+                    ) : (
+                      'Validar'
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           ))}

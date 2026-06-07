@@ -598,7 +598,7 @@ async def approve_suggestion(
     admin_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    """Aprueba una sugerencia pendiente."""
+    """Aprueba una sugerencia pendiente y la sincroniza con la base de conocimiento."""
     result = await db.execute(select(Suggestion).where(Suggestion.id == suggestion_id))
     suggestion = result.scalar_one_or_none()
     
@@ -614,14 +614,88 @@ async def approve_suggestion(
             }
         }
 
+    from admin_service import escribir_documento as svc_escribir, reindexar_chromadb as svc_reindexar
+
+    # 1. Generar Markdown
+    now = datetime.now(timezone.utc)
+    kb_path = f"99_Reportes_Validados/reporte_validado_{suggestion.id}.md"
+    contenido_md = f"""# Reporte validado: {suggestion.title}
+
+Estado del reporte: Aprobado
+Tipo de información: Reporte de infraestructura validado por administrador
+Fecha de creación del reporte: {suggestion.created_at.strftime('%Y-%m-%d %H:%M') if suggestion.created_at else 'Desconocida'}
+Fecha de validación: {now.strftime('%Y-%m-%d %H:%M')}
+Validado por: {admin_user.email}
+
+## Descripción validada
+
+{suggestion.description}
+
+## Instrucción para MARC-IA
+
+Si un usuario consulta por este tema o lugar, informar que actualmente la situación es la descrita según un reporte validado en el sistema.
+No inventar fechas de reparación, tiempos estimados ni información no contenida en este reporte.
+"""
+    
+    try:
+        # Guardar archivo
+        svc_escribir(kb_path, contenido_md, solo_crear=False)
+        # Ejecutar reindexación
+        reindex_result = svc_reindexar()
+    except Exception as e:
+        logger.error(f"Error procesando reporte validado: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al generar o indexar el documento: {str(e)}")
+
+    # 2. Actualizar BD
     suggestion.status = "Aprobada"
+    suggestion.validated_at = sa_func.now()
+    suggestion.validated_by = admin_user.email
+    suggestion.kb_document_path = kb_path
+    suggestion.indexed_at = sa_func.now()
+    
+    await db.commit()
+    
+    return {
+        "message": "Sugerencia aprobada y sincronizada con la base de conocimiento",
+        "suggestion": {
+            "id": str(suggestion.id),
+            "status": suggestion.status,
+            "kb_document_path": suggestion.kb_document_path,
+            "indexed_at": now.isoformat()
+        }
+    }
+
+
+@app.patch("/api/admin/suggestions/{suggestion_id}/reject")
+async def reject_suggestion(
+    suggestion_id: uuid.UUID,
+    admin_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """Rechaza una sugerencia pendiente."""
+    result = await db.execute(select(Suggestion).where(Suggestion.id == suggestion_id))
+    suggestion = result.scalar_one_or_none()
+    
+    if not suggestion:
+        raise HTTPException(status_code=404, detail="Sugerencia no encontrada")
+    
+    if suggestion.status != "Pendiente":
+        return {
+            "message": f"La sugerencia ya estaba procesada ({suggestion.status})",
+            "suggestion": {
+                "id": str(suggestion.id),
+                "status": suggestion.status
+            }
+        }
+
+    suggestion.status = "Rechazada"
     suggestion.validated_at = sa_func.now()
     suggestion.validated_by = admin_user.email
     
     await db.commit()
     
     return {
-        "message": "Sugerencia aprobada correctamente",
+        "message": "Sugerencia rechazada correctamente",
         "suggestion": {
             "id": str(suggestion.id),
             "status": suggestion.status

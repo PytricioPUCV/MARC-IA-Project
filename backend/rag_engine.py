@@ -139,6 +139,7 @@ def generar_respuesta(consulta: str, documentos: list, reduced_mobility: bool = 
     prompt = f"""Eres MARC-IA, el asistente virtual de la universidad.
 Utiliza la siguiente información de contexto para responder la pregunta del usuario. 
 Si la respuesta no se encuentra en el contexto, indica amablemente que no tienes esa información y no inventes datos.
+Si los documentos recuperados contienen reportes validados por administrador, debes considerarlos como información actualizada del sistema. Indica que la información proviene de un reporte validado y no inventes datos adicionales.
 Responde de manera natural, clara y concisa.
 {bloque_accesibilidad}
 Contexto de la base de conocimiento:
