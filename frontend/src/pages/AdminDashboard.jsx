@@ -77,7 +77,7 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-marc-surface">
+    <div className="min-h-[100dvh] bg-marc-surface">
       {/* Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3 bg-marc-surface-light/90 backdrop-blur-xl border-b border-marc-border/50">
         <div className="flex items-center gap-3">

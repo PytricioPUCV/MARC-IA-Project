@@ -635,7 +635,7 @@ export default function ChatDashboard() {
   };
 
   return (
-    <div className="chat-layout h-screen overflow-hidden">
+    <div className="chat-layout h-[100dvh] overflow-hidden">
       <ChatHeader onMenuClick={() => setIsSidebarOpen(true)} />
       <div className="flex flex-1 overflow-hidden relative">
         <ChatSidebar 

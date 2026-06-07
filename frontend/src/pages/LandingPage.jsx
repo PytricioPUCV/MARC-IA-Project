@@ -268,12 +268,12 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-marc-surface text-white overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-marc-surface text-white overflow-x-hidden">
       <Navbar onLogin={() => setLoginOpen(true)} />
       <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} />
 
       {/* ── Hero Section ── */}
-      <section id="inicio" className="relative min-h-screen flex items-center justify-center px-4 sm:px-6 pt-20">
+      <section id="inicio" className="relative min-h-[100dvh] flex items-center justify-center px-4 sm:px-6 pt-20">
         {/* Background effects */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-marc-primary/10 rounded-full blur-3xl animate-[float_6s_ease-in-out_infinite]" />

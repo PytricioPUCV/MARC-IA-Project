@@ -52,7 +52,7 @@ export default function SuggestionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-marc-surface text-marc-text p-4 md:p-8 flex flex-col items-center">
+    <div className="min-h-[100dvh] bg-marc-surface text-marc-text p-4 md:p-8 flex flex-col items-center">
       
       {/* Toast Notification */}
       {toast && (
