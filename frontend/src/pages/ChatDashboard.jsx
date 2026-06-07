@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Brain, LogOut, Send, Sparkles, Accessibility,
   MessageSquare, Loader2, AlertCircle, Info,
-  ThumbsUp, ThumbsDown, Menu, Home
+  ThumbsUp, ThumbsDown, Menu, Home, MapPin
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ChatSidebar from '../components/ChatSidebar';
@@ -205,9 +205,37 @@ function FeedbackButtons({ question, answer, token, sessionId }) {
   );
 }
 
+/* ─── Building Image Card ─── */
+function BuildingImage({ buildingImage }) {
+  const [imgError, setImgError] = useState(false);
+
+  if (!buildingImage || imgError) return null;
+
+  const imgSrc = buildingImage.image_url.startsWith('/')
+    ? `${API_BASE}${buildingImage.image_url}`
+    : buildingImage.image_url;
+
+  return (
+    <div className="building-image-card">
+      <img
+        src={imgSrc}
+        alt={buildingImage.image_alt}
+        className="building-image"
+        onError={() => setImgError(true)}
+        loading="lazy"
+      />
+      <div className="building-image-caption">
+        <MapPin size={13} />
+        <span>{buildingImage.image_alt}</span>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Mensaje del chat ─── */
 function ChatMessage({ mensaje, questionText, token, sessionId }) {
   const esUsuario = mensaje.rol === 'usuario';
+  const [showSources, setShowSources] = useState(false);
 
   return (
     <div className={`flex gap-3 ${esUsuario ? 'flex-row-reverse' : ''} animate-[slide-up_0.3s_ease-out]`}>
@@ -232,18 +260,35 @@ function ChatMessage({ mensaje, questionText, token, sessionId }) {
           {mensaje.texto}
         </div>
 
+        {/* Building image — only on bot messages */}
+        {!esUsuario && mensaje.buildingImage && (
+          <BuildingImage buildingImage={mensaje.buildingImage} />
+        )}
+
+        {/* Sources Toggle */}
         {!esUsuario && mensaje.documentos && mensaje.documentos.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {mensaje.documentos.map((doc, i) => (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-marc-primary/10 border border-marc-primary/20 text-xs text-marc-primary/80"
-                title={doc.titulo}
-              >
-                <Info size={10} />
-                {doc.titulo.length > 30 ? doc.titulo.slice(0, 30) + '...' : doc.titulo}
-              </span>
-            ))}
+          <div className="mt-2">
+            <button
+              onClick={() => setShowSources(!showSources)}
+              className="flex items-center gap-1.5 text-xs text-marc-primary hover:text-marc-primary-light transition-colors"
+            >
+              <Info size={12} />
+              <span>{showSources ? 'Ocultar fuentes' : `Ver fuentes (${mensaje.documentos.length})`}</span>
+            </button>
+            
+            {showSources && (
+              <div className="mt-2 flex flex-col gap-1.5">
+                {mensaje.documentos.map((doc, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-1.5 px-3 py-1.5 rounded-md bg-marc-primary/10 border border-marc-primary/20 text-xs text-marc-primary/90 leading-tight"
+                  >
+                    <div className="mt-0.5 flex-shrink-0">•</div>
+                    <span className="break-all sm:break-normal">{doc.titulo}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -428,7 +473,7 @@ function ErrorBanner({ mensaje, onCerrar }) {
    CHAT DASHBOARD — Main
    ═══════════════════════════════════════════ */
 export default function ChatDashboard() {
-  const { user, token, updateUser } = useAuth();
+  const { user, token } = useAuth();
 
   const [mensajes, setMensajes] = useState([]);
   const [cargando, setCargando] = useState(false);
@@ -439,9 +484,9 @@ export default function ChatDashboard() {
   const [loadingSessions, setLoadingSessions] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const [accessibilityMode, setAccessibilityMode] = useState(() => {
-    return user?.reduced_mobility ?? localStorage.getItem('marc-ia-accessibility') === 'true';
-  });
+  // Track which building images have been shown in the current visual session
+  const [shownBuildingImages, setShownBuildingImages] = useState({});
+
 
   const fetchSessions = async () => {
     try {
@@ -497,6 +542,7 @@ export default function ChatDashboard() {
   const handleNewChat = () => {
     setCurrentSessionId(null);
     setMensajes([]);
+    setShownBuildingImages({});
     setIsSidebarOpen(false);
   };
 
@@ -518,25 +564,6 @@ export default function ChatDashboard() {
     }
   };
 
-  const toggleAccessibility = async () => {
-    const next = !accessibilityMode;
-    setAccessibilityMode(next);
-    localStorage.setItem('marc-ia-accessibility', String(next));
-
-    try {
-      await fetch(`${API_BASE}/api/user/preferences`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ reduced_mobility: next }),
-      });
-      updateUser({ reduced_mobility: next });
-    } catch {
-      // Silently fail
-    }
-  };
 
   const enviarMensaje = async (texto) => {
     setMensajes((prev) => [...prev, { rol: 'usuario', texto }]);
@@ -568,12 +595,23 @@ export default function ChatDashboard() {
         fetchSessions();
       }
 
+      // Determine if we should attach the building image
+      let buildingImage = null;
+      if (data.building_image) {
+        const bldKey = data.building_image.building;
+        if (!shownBuildingImages[bldKey]) {
+          buildingImage = data.building_image;
+          setShownBuildingImages(prev => ({ ...prev, [bldKey]: true }));
+        }
+      }
+
       setMensajes((prev) => [
         ...prev,
         {
           rol: 'bot',
           texto: data.respuesta,
           documentos: data.documentos || [],
+          buildingImage,
         },
       ]);
     } catch (err) {
@@ -612,6 +650,15 @@ export default function ChatDashboard() {
         />
         <main className="chat-main flex-1 overflow-hidden relative flex flex-col">
           <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
+
+          {/* ── Badge de movilidad reducida ── */}
+          {user?.reduced_mobility && (
+            <div className="accessibility-badge" id="accessibility-badge">
+              <Accessibility size={15} />
+              <span>♿ Movilidad reducida activa</span>
+            </div>
+          )}
+
           <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} token={token} sessionId={currentSessionId} />
           <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
         </main>

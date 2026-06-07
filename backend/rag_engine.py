@@ -89,8 +89,29 @@ def buscar_en_chromadb(consulta: str, k: int = 15) -> list:
         return []
 
 
-def generar_respuesta(consulta: str, documentos: list) -> str:
-    """Genera respuesta basada en los documentos encontrados usando Gemini."""
+# ── Instrucciones de accesibilidad para movilidad reducida ──
+_INSTRUCCIONES_MOVILIDAD_REDUCIDA = """
+El usuario tiene activada la preferencia de movilidad reducida.
+
+Al responder preguntas de orientación, ubicación o rutas:
+- Prioriza rutas accesibles.
+- Evita sugerir escaleras como ruta principal.
+- Da preferencia a rampas, ascensores, accesos nivelados o rutas inclusivas cuando esa información esté presente en los documentos recuperados.
+- Si los documentos no contienen información suficiente sobre accesibilidad, indícalo claramente.
+- No inventes rampas, ascensores, rutas accesibles, tiempos de llegada ni distancias.
+- No calcules tiempos exactos de llegada porque no tienes geolocalización ni mapa navegable.
+- Si el usuario pregunta "cuánto demora" o "cuánto me tardo", responde que no puedes estimarlo con precisión, pero entrega orientación textual accesible con la información disponible.
+"""
+
+
+def generar_respuesta(consulta: str, documentos: list, reduced_mobility: bool = False) -> str:
+    """Genera respuesta basada en los documentos encontrados usando Gemini.
+    
+    Args:
+        consulta: Pregunta del usuario.
+        documentos: Documentos recuperados de ChromaDB.
+        reduced_mobility: Si True, prioriza rutas accesibles en la respuesta.
+    """
     if not documentos:
         return "Lo siento, no encontré información relacionada con tu consulta en la base de conocimiento."
     
@@ -102,17 +123,24 @@ def generar_respuesta(consulta: str, documentos: list) -> str:
     if not GEMINI_API_KEY:
         # Fallback a modo offline
         partes = ["Segun la informacion disponible en nuestros documentos:\n"]
+        if reduced_mobility:
+            partes.insert(0, "♿ Modo de movilidad reducida activo — priorizando información accesible.\n")
         for i, doc in enumerate(documentos[:15], 1):
             texto = doc['documento'][:500].strip()
             partes.append(f"\n📄 {doc['titulo']}:\n{texto}...")
         partes.append("\n\n*Respuesta generada sin IA (API Key no configurada)*")
         return "\n".join(partes)
 
+    # Construir instrucciones de accesibilidad si aplica
+    bloque_accesibilidad = ""
+    if reduced_mobility:
+        bloque_accesibilidad = f"\n{_INSTRUCCIONES_MOVILIDAD_REDUCIDA}\n"
+
     prompt = f"""Eres MARC-IA, el asistente virtual de la universidad.
 Utiliza la siguiente información de contexto para responder la pregunta del usuario. 
 Si la respuesta no se encuentra en el contexto, indica amablemente que no tienes esa información y no inventes datos.
 Responde de manera natural, clara y concisa.
-
+{bloque_accesibilidad}
 Contexto de la base de conocimiento:
 {contexto}
 
@@ -161,13 +189,17 @@ def _detectar_fallback(respuesta: str, documentos: list) -> tuple[bool, str | No
     return False, None
 
 
-def chat(consulta: str) -> dict:
+def chat(consulta: str, reduced_mobility: bool = False) -> dict:
     """
     Funcion principal: recibe consulta, busca documentos, genera respuesta.
     Incluye deteccion de fallback para observabilidad.
+
+    Args:
+        consulta: Pregunta del usuario.
+        reduced_mobility: Si True, prioriza rutas accesibles en la respuesta.
     """
     documentos = buscar_en_chromadb(consulta, k=5)
-    respuesta = generar_respuesta(consulta, documentos)
+    respuesta = generar_respuesta(consulta, documentos, reduced_mobility=reduced_mobility)
 
     is_fallback, fallback_reason = _detectar_fallback(respuesta, documentos)
 

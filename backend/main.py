@@ -12,6 +12,7 @@ Endpoints:
 import json
 import logging
 import os
+import re
 import secrets
 import uuid
 from contextlib import asynccontextmanager
@@ -21,6 +22,7 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from jose import jwt
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, func as sa_func, select
@@ -64,6 +66,60 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 JWT_SECRET = os.getenv("JWT_SECRET", secrets.token_hex(32))
 ALLOWED_DOMAINS = [d.strip() for d in os.getenv("ALLOWED_DOMAIN", "pucv.cl,mail.pucv.cl").split(",")]
 ADMIN_EMAILS = os.getenv("ADMIN_EMAILS", "").split(",") if os.getenv("ADMIN_EMAILS") else []
+
+# ── Servir archivos estáticos (imágenes de edificios, etc.) ──
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_PUBLIC_ASSETS_DIR = os.path.join(_PROJECT_ROOT, "public_assets")
+if os.path.isdir(_PUBLIC_ASSETS_DIR):
+    app.mount("/assets", StaticFiles(directory=_PUBLIC_ASSETS_DIR), name="public_assets")
+
+
+# ═══════════════════════════════════════════════
+# BUILDING IMAGE DETECTION
+# ═══════════════════════════════════════════════
+
+BUILDING_IMAGE_RULES: dict[str, dict] = {
+    "IBC": {
+        "patterns": [
+            r"\bibc\b",
+            r"\bisabel\s+brown\b",
+            r"\bbrown\s+caces\b",
+        ],
+        "image_path": "/assets/building-images/ibc.jpg",
+        "image_alt": "Fachada de la sede Isabel Brown Caces",
+    },
+    # Añadir más edificios aquí:
+    # "FIN": {
+    #     "patterns": [r"\bfin\b", r"\bfacultad\s+de\s+ingenier"],
+    #     "image_path": "/assets/building-images/fin.jpg",
+    #     "image_alt": "Fachada de la Facultad de Ingeniería",
+    # },
+}
+
+# Pre-compilar todas las regex para rendimiento
+_COMPILED_RULES: list[tuple[str, re.Pattern, dict]] = []
+for _bld_key, _bld_info in BUILDING_IMAGE_RULES.items():
+    for _pat in _bld_info["patterns"]:
+        _COMPILED_RULES.append((
+            _bld_key,
+            re.compile(_pat, re.IGNORECASE),
+            _bld_info,
+        ))
+
+
+def detect_building(text: str) -> dict | None:
+    """Detecta si el texto menciona un edificio conocido.
+
+    Retorna un dict con {building, image_url, image_alt} o None.
+    """
+    for bld_key, pattern, info in _COMPILED_RULES:
+        if pattern.search(text):
+            return {
+                "building": bld_key,
+                "image_url": info["image_path"],
+                "image_alt": info["image_alt"],
+            }
+    return None
 
 
 # ── Schemas ──────────────────────────────────
@@ -428,7 +484,10 @@ async def chat_endpoint(
         await db.flush()
 
         from rag_engine import chat as rag_chat
-        resultado = rag_chat(request.consulta)
+        resultado = rag_chat(
+            request.consulta,
+            reduced_mobility=current_user.reduced_mobility,
+        )
 
         # Guardar mensaje del bot
         bot_msg = Message(
@@ -463,6 +522,12 @@ async def chat_endpoint(
         
         # Añadir session_id a la respuesta
         resultado["session_id"] = str(session_id)
+
+        # ── Detectar imagen de edificio ──
+        building_match = detect_building(request.consulta)
+        if building_match:
+            resultado["building_image"] = building_match
+
         return resultado
     except HTTPException:
         raise

@@ -120,6 +120,74 @@ body {
   border-bottom: 1px solid color-mix(in srgb, var(--color-marc-accent) 15%, transparent);
 }
 
+/* ── Accessibility Badge (reduced mobility indicator in chat) ── */
+.accessibility-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0.5rem 0;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-marc-accent) 10%, transparent),
+    color-mix(in srgb, var(--color-marc-primary) 8%, transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--color-marc-accent) 25%, transparent);
+  border-left: 3px solid var(--color-marc-accent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-marc-accent-light);
+  animation: fade-in 0.4s ease-out;
+}
+
+.accessibility-badge svg {
+  color: var(--color-marc-accent);
+  flex-shrink: 0;
+}
+
+/* ── Building Image Card (shown in chat messages) ── */
+.building-image-card {
+  margin-top: 0.625rem;
+  max-width: 500px;
+  border-radius: 0.875rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--color-marc-border) 60%, transparent);
+  background: var(--color-marc-surface-light);
+  animation: fade-in 0.5s ease-out;
+}
+
+.building-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.building-image-caption {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-marc-text-muted);
+  background: color-mix(in srgb, var(--color-marc-primary) 5%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--color-marc-border) 40%, transparent);
+}
+
+.building-image-caption svg {
+  color: var(--color-marc-primary);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .building-image-card {
+    max-width: 100%;
+  }
+}
+
 /* ── Main Chat Area ── */
 .chat-main {
   flex: 1;
