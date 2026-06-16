@@ -322,3 +322,82 @@ class Suggestion(Base):
 
     def __repr__(self) -> str:
         return f"<Suggestion {self.id} - {self.status}>"
+
+
+class QuotationRequest(Base):
+    """
+    Solicitud de cotización comercial de MARC-IA.
+
+    Registra el plan seleccionado, datos de contacto del solicitante,
+    estado del pago (vía Mercado Pago) y estado de seguimiento
+    para que el equipo de MARC-IA contacte al cliente.
+    """
+
+    __tablename__ = "quotation_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    plan_name: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+    )
+    payment_status: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="pendiente",
+    )
+    request_status: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="pendiente",
+    )
+    flow_token: Mapped[str | None] = mapped_column(
+        String(255), index=True, nullable=True
+    )
+    
+    flow_order: Mapped[str | None] = mapped_column(
+        String(255), index=True, nullable=True
+    )
+    contact_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    contact_email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    contact_institution: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    contact_phone: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+    )
+    amount: Mapped[int] = mapped_column(
+        nullable=False,
+        default=1000,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        index=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+    contacted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    contacted_by: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    def __repr__(self) -> str:
+        return f"<QuotationRequest {self.id} [{self.plan_name}] - {self.request_status}>"

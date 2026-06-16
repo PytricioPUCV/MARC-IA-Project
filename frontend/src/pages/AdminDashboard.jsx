@@ -5,6 +5,7 @@ import AdminDocView from './AdminDocView';
 import AdminDocEdit from './AdminDocEdit';
 import AdminAnalytics from './AdminAnalytics';
 import AdminSuggestions from './AdminSuggestions';
+import AdminCotizaciones from './AdminCotizaciones';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -161,6 +162,17 @@ export default function AdminDashboard() {
             </svg>
             Sugerencias
           </button>
+          <button
+            onClick={() => setMainTab('cotizaciones')}
+            className={`admin-tab ${mainTab === 'cotizaciones' ? 'admin-tab--active' : ''}`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            Cotizaciones
+          </button>
         </div>
       </div>
 
@@ -221,6 +233,9 @@ export default function AdminDashboard() {
         )}
         {mainTab === 'sugerencias' && (
           <AdminSuggestions token={token} />
+        )}
+        {mainTab === 'cotizaciones' && (
+          <AdminCotizaciones token={token} />
         )}
       </main>
     </div>

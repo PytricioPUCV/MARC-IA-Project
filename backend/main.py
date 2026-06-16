@@ -33,8 +33,9 @@ load_dotenv()
 
 # ── Importar DB y modelos después de load_dotenv ──
 from database import get_db, init_db  # noqa: E402
-from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion  # noqa: E402
+from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest  # noqa: E402
 from suggestion_schemas import SuggestionCreate, SuggestionResponse, SuggestionUpdateStatus
+from quotation_schemas import QuotationCreateRequest
 
 logger = logging.getLogger("marc-ia")
 
@@ -58,6 +59,7 @@ app.add_middleware(
         "http://localhost:5175",
         "https://vm43c9w7-5173.brs.devtunnels.ms"
     ],
+    allow_origin_regex=r"https://.*\.brs\.devtunnels\.ms",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -67,6 +69,15 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 JWT_SECRET = os.getenv("JWT_SECRET", secrets.token_hex(32))
 ALLOWED_DOMAINS = [d.strip() for d in os.getenv("ALLOWED_DOMAIN", "pucv.cl,mail.pucv.cl").split(",")]
 ADMIN_EMAILS = os.getenv("ADMIN_EMAILS", "").split(",") if os.getenv("ADMIN_EMAILS") else []
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
+# ── Flow SDK / Config ──
+FLOW_API_KEY = os.getenv("FLOW_API_KEY", "")
+FLOW_SECRET_KEY = os.getenv("FLOW_SECRET_KEY", "")
+if FLOW_API_KEY and FLOW_SECRET_KEY:
+    logger.info("✅ Flow.cl configurado correctamente")
+else:
+    logger.warning("⚠️ Credenciales de Flow no configuradas — cotizaciones deshabilitadas")
 
 # ── Servir archivos estáticos (imágenes de edificios, etc.) ──
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1149,3 +1160,407 @@ async def admin_chat_logs(
     except SQLAlchemyError as exc:
         logger.error("Error en chat logs: %s", exc)
         raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+# ═══════════════════════════════════════════════
+# ═══════════════════════════════════════════════
+# COTIZACIÓN ENDPOINTS (Flow.cl)
+# ═══════════════════════════════════════════════
+
+from fastapi.responses import RedirectResponse
+import flow_api
+
+PLAN_DETAILS = {
+    "pequeño": {
+        "title": "MARC-IA · Plan Pequeño",
+        "description": "Cotización formal para el Plan Pequeño de MARC-IA",
+    },
+    "mediano": {
+        "title": "MARC-IA · Plan Mediano",
+        "description": "Cotización formal para el Plan Mediano de MARC-IA",
+    },
+    "alto": {
+        "title": "MARC-IA · Plan Alto",
+        "description": "Cotización formal para el Plan Alto de MARC-IA",
+    },
+}
+
+COTIZACION_AMOUNT = 1000  # $1.000 CLP
+
+@app.post("/api/cotizacion")
+async def create_cotizacion(
+    body: QuotationCreateRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Crea una solicitud de cotización y genera un link de pago en Flow.cl por $1.000 CLP.
+    Retorna checkout_url para redirigir al usuario.
+    """
+    if not FLOW_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Servicio de pagos Flow no configurado. Contacta al administrador.",
+        )
+
+    plan = PLAN_DETAILS.get(body.plan_name)
+    if not plan:
+        raise HTTPException(status_code=400, detail=f"Plan no válido: {body.plan_name}")
+
+    # 1. Crear registro en BD
+    quotation = QuotationRequest(
+        plan_name=body.plan_name,
+        contact_name=body.contact_name,
+        contact_email=body.contact_email,
+        contact_institution=body.contact_institution,
+        contact_phone=body.contact_phone,
+        amount=COTIZACION_AMOUNT,
+        payment_status="pendiente",
+        request_status="pendiente",
+    )
+    db.add(quotation)
+    await db.flush()  # Obtener el ID
+
+    # 2. Crear solicitud en Flow.cl
+    try:
+        # Flow redirecciona mediante POST a nuestra url_return
+        # Debemos enviar a nuestro backend que actuará de interceptor
+        # y luego hará GET a nuestro frontend
+        # Si corremos en devtunnels, debemos asegurarnos de que la URL externa es correcta.
+        
+        # Ojo: la base_url del backend asume que corre en el mismo host si no configuramos BACKEND_URL
+        # Para evitar problemas con DevTunnels en el interceptor, es mejor usar la base de ngrok/devtunnel
+        # Por ahora usaremos localhost, pero en producción esto debería ser la URL del backend real.
+        backend_url = os.getenv("BACKEND_URL", "http://localhost:8000")
+        
+        # Sin embargo, como estamos en devtunnels usando proxy en frontend, podemos usar el frontend_url
+        # para que la ruta /api llegue al proxy.
+        return_url = f"{FRONTEND_URL}/api/cotizacion/return"
+        confirmation_url = f"{FRONTEND_URL}/api/cotizacion/webhook"
+
+        flow_response = await flow_api.create_payment(
+            order_id=str(quotation.id),
+            subject=plan["title"],
+            amount=COTIZACION_AMOUNT,
+            email=body.contact_email,
+            url_return=return_url,
+            url_confirmation=confirmation_url
+        )
+
+        flow_url = flow_response.get("url")
+        flow_token = flow_response.get("token")
+        
+        if not flow_url or not flow_token:
+            raise ValueError(f"Respuesta inválida de Flow: {flow_response}")
+
+        checkout_url = f"{flow_url}?token={flow_token}"
+
+        # 3. Actualizar registro con el token
+        quotation.flow_token = flow_token
+        await db.commit()
+        await db.refresh(quotation)
+
+        return {
+            "message": "Solicitud de pago en Flow creada",
+            "quotation_id": str(quotation.id),
+            "flow_token": flow_token,
+            "checkout_url": checkout_url,
+        }
+
+    except Exception as e:
+        logger.error("Error al crear sesión en Flow: %s", e)
+        await db.rollback()
+        raise HTTPException(status_code=502, detail=f"Error conectando a Flow: {str(e)}")
+
+
+@app.post("/api/cotizacion/return")
+async def cotizacion_return_interceptor(
+    token: str = Form(...),
+):
+    """
+    Interceptor: Flow envía al usuario aquí usando POST.
+    Las SPAs (React) no pueden manejar POST en sus rutas, 
+    así que interceptamos aquí y redirigimos usando GET al frontend real.
+    """
+    # Redirigir al frontend con el token en la query
+    frontend_result_url = f"{FRONTEND_URL}/cotizacion/resultado?token={token}"
+    return RedirectResponse(url=frontend_result_url, status_code=302)
+
+
+@app.get("/api/cotizacion/status")
+async def get_cotizacion_status(
+    token: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    El frontend llama a esto para ver cómo le fue a su token.
+    Consultamos a Flow directamente por seguridad (getStatus).
+    """
+    if not token:
+        return {"status": "unknown"}
+
+    # 1. Traer de la BD
+    result = await db.execute(
+        select(QuotationRequest).where(QuotationRequest.flow_token == token)
+    )
+    quotation = result.scalar_one_or_none()
+
+    if not quotation:
+        return {"status": "unknown", "message": "Token no encontrado en DB"}
+
+    try:
+        # 2. Consultar Flow
+        flow_status = await flow_api.get_payment_status(token)
+        # Flow status: 1 (Pendiente), 2 (Pagado), 3 (Rechazado), 4 (Anulado)
+        f_status = flow_status.get("status")
+        f_order = flow_status.get("flowOrder")
+        
+        if f_status == 2:
+            new_payment_status = "pagada"
+        elif f_status in (3, 4):
+            new_payment_status = "fallida"
+        else:
+            new_payment_status = "pendiente"
+
+        quotation.payment_status = new_payment_status
+        if f_order:
+            quotation.flow_order = str(f_order)
+
+        if new_payment_status == "pagada":
+            quotation.request_status = "pagada"
+
+        await db.commit()
+
+        return {
+            "status": new_payment_status,
+            "quotation_id": str(quotation.id),
+            "plan_name": quotation.plan_name,
+        }
+
+    except Exception as e:
+        logger.error("Error consultando status a Flow: %s", e)
+        # Si falla Flow, retornamos el status que tenemos en la BD
+        return {
+            "status": quotation.payment_status,
+            "quotation_id": str(quotation.id),
+            "plan_name": quotation.plan_name,
+        }
+
+
+@app.post("/api/cotizacion/webhook")
+async def cotizacion_webhook_ipn(
+    token: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Webhook / URL de confirmación de Flow.
+    Flow nos manda un POST con el token oculto. 
+    Llamamos a getStatus y actualizamos.
+    """
+    try:
+        flow_status = await flow_api.get_payment_status(token)
+        f_status = flow_status.get("status")
+        f_order = flow_status.get("flowOrder")
+        
+        result = await db.execute(
+            select(QuotationRequest).where(QuotationRequest.flow_token == token)
+        )
+        quotation = result.scalar_one_or_none()
+        
+        if quotation:
+            if f_status == 2:
+                quotation.payment_status = "pagada"
+                quotation.request_status = "pagada"
+            elif f_status in (3, 4):
+                quotation.payment_status = "fallida"
+            
+            if f_order:
+                quotation.flow_order = str(f_order)
+                
+            await db.commit()
+            
+        return {"status": "ok"}
+    except Exception as e:
+        logger.error("Error procesando Webhook de Flow: %s", e)
+        return {"status": "error"}
+
+
+# ── Admin Cotizaciones ──
+
+@app.get(
+    "/api/admin/cotizaciones",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_list_cotizaciones(
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    status_filter: str | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Lista todas las solicitudes de cotización (paginadas) para el panel admin."""
+    try:
+        offset = (page - 1) * limit
+
+        query = select(QuotationRequest)
+
+        if status_filter and status_filter in ("pendiente", "pagada", "contactada", "cancelada"):
+            query = query.where(QuotationRequest.request_status == status_filter)
+
+        # Total
+        count_query = select(sa_func.count(QuotationRequest.id))
+        if status_filter and status_filter in ("pendiente", "pagada", "contactada", "cancelada"):
+            count_query = count_query.where(QuotationRequest.request_status == status_filter)
+
+        total_q = await db.execute(count_query)
+        total = total_q.scalar() or 0
+
+        # Items
+        items_q = await db.execute(
+            query.order_by(desc(QuotationRequest.created_at))
+            .offset(offset)
+            .limit(limit)
+        )
+        items = items_q.scalars().all()
+
+        return {
+            "total": total,
+            "page": page,
+            "limit": limit,
+            "items": [
+                {
+                    "id": str(item.id),
+                    "plan_name": item.plan_name,
+                    "payment_status": item.payment_status,
+                    "request_status": item.request_status,
+                    "flow_token": item.flow_token,
+                    "flow_order": item.flow_order,
+                    "contact_name": item.contact_name,
+                    "contact_email": item.contact_email,
+                    "contact_institution": item.contact_institution,
+                    "contact_phone": item.contact_phone,
+                    "amount": item.amount,
+                    "created_at": item.created_at.isoformat() if item.created_at else None,
+                    "contacted_at": item.contacted_at.isoformat() if item.contacted_at else None,
+                    "contacted_by": item.contacted_by,
+                }
+                for item in items
+            ],
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error al listar cotizaciones: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.patch(
+    "/api/admin/cotizaciones/{cotizacion_id}/contactar",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_contactar_cotizacion(
+    cotizacion_id: uuid.UUID,
+    admin_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Marca una solicitud de cotización como contactada."""
+    try:
+        result = await db.execute(
+            select(QuotationRequest).where(QuotationRequest.id == cotizacion_id)
+        )
+        quotation = result.scalar_one_or_none()
+
+        if not quotation:
+            raise HTTPException(status_code=404, detail="Solicitud de cotización no encontrada")
+
+        if quotation.request_status == "contactada":
+            return {
+                "message": "La solicitud ya fue marcada como contactada",
+                "quotation": {
+                    "id": str(quotation.id),
+                    "request_status": quotation.request_status,
+                },
+            }
+
+        quotation.request_status = "contactada"
+        quotation.contacted_at = sa_func.now()
+        quotation.contacted_by = admin_user.email
+
+        await db.commit()
+
+        return {
+            "message": "Solicitud marcada como contactada",
+            "quotation": {
+                "id": str(quotation.id),
+                "request_status": quotation.request_status,
+                "contacted_by": admin_user.email,
+            },
+        }
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        logger.error("Error al marcar cotización como contactada: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+class CotizacionStatusUpdate(BaseModel):
+    status: str
+
+
+@app.patch(
+    "/api/admin/cotizaciones/{cotizacion_id}/estado",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_actualizar_estado_cotizacion(
+    cotizacion_id: uuid.UUID,
+    body: CotizacionStatusUpdate,
+    db: AsyncSession = Depends(get_db),
+):
+    """Actualiza manualmente el estado de una cotización."""
+    try:
+        result = await db.execute(
+            select(QuotationRequest).where(QuotationRequest.id == cotizacion_id)
+        )
+        quotation = result.scalar_one_or_none()
+
+        if not quotation:
+            raise HTTPException(status_code=404, detail="Cotización no encontrada")
+
+        quotation.request_status = body.status
+        await db.commit()
+
+        return {"message": "Estado actualizado", "new_status": body.status}
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        logger.error("Error al actualizar estado cotización: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.delete(
+    "/api/admin/cotizaciones/{cotizacion_id}",
+    dependencies=[Depends(require_admin)],
+)
+async def admin_eliminar_cotizacion(
+    cotizacion_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Elimina permanentemente una cotización."""
+    try:
+        result = await db.execute(
+            select(QuotationRequest).where(QuotationRequest.id == cotizacion_id)
+        )
+        quotation = result.scalar_one_or_none()
+
+        if not quotation:
+            raise HTTPException(status_code=404, detail="Cotización no encontrada")
+
+        await db.delete(quotation)
+        await db.commit()
+
+        return {"message": "Cotización eliminada correctamente"}
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        logger.error("Error al eliminar cotización: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+

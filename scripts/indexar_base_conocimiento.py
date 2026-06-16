@@ -1,4 +1,5 @@
 """
+
 Indexador de la base de conocimiento PUCV
 
 Recorre recursivamente todos los .md dentro de 'Marc-IA Base de Conocimiento'
@@ -13,7 +14,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 import warnings
 warnings.filterwarnings('ignore')
 
-from procesar_chromadb import ProcesadorChromaDB
+from scripts.procesar_chromadb import ProcesadorChromaDB
 
 # ============================================================
 # CONFIGURACION

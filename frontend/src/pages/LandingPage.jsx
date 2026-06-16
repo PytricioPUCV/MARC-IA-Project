@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   MessageSquare, Brain, BookOpen, GraduationCap, Shield, Zap,
   ChevronRight, X, Sparkles, ArrowRight, Menu,
@@ -260,6 +260,7 @@ function Navbar({ onLogin }) {
     { label: 'Inicio', href: '#inicio' },
     { label: 'Características', href: '#caracteristicas' },
     { label: 'Cómo funciona', href: '#como-funciona' },
+    { label: 'Cotización', href: '/cotizacion', isRoute: true },
   ];
 
   return (
@@ -275,7 +276,11 @@ function Navbar({ onLogin }) {
         {/* Desktop links */}
         <div className="hidden md:flex items-center gap-8">
           {links.map((l) => (
-            <a key={l.href} href={l.href} className="text-marc-text-muted hover:text-white transition-colors text-sm font-medium">{l.label}</a>
+            l.isRoute ? (
+              <Link key={l.href} to={l.href} className="text-marc-accent hover:text-white transition-colors text-sm font-medium">{l.label}</Link>
+            ) : (
+              <a key={l.href} href={l.href} className="text-marc-text-muted hover:text-white transition-colors text-sm font-medium">{l.label}</a>
+            )
           ))}
           {user ? (
             <div className="flex items-center gap-3">
@@ -305,7 +310,11 @@ function Navbar({ onLogin }) {
       {menuOpen && (
         <div className="md:hidden bg-marc-surface-light/95 backdrop-blur-xl border-t border-marc-border px-6 py-4 space-y-3 animate-[slide-up_0.2s_ease-out]">
           {links.map((l) => (
-            <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="block text-marc-text-muted hover:text-white transition-colors text-sm font-medium py-2">{l.label}</a>
+            l.isRoute ? (
+              <Link key={l.href} to={l.href} onClick={() => setMenuOpen(false)} className="block text-marc-accent hover:text-white transition-colors text-sm font-medium py-2">{l.label}</Link>
+            ) : (
+              <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="block text-marc-text-muted hover:text-white transition-colors text-sm font-medium py-2">{l.label}</a>
+            )
           ))}
           {user ? (
             <div className="flex items-center gap-3 pt-2 border-t border-marc-border">
@@ -506,6 +515,11 @@ export default function LandingPage() {
             {user ? 'Volver a MARC-IA' : 'Acceder a MARC-IA'}
             <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
           </button>
+          <Link to="/cotizacion"
+            className="group px-10 py-4 rounded-2xl border border-marc-accent/40 text-marc-accent hover:text-white hover:border-marc-accent font-semibold text-lg transition-all duration-300 inline-flex items-center gap-2">
+            Solicitar cotización
+            <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
+          </Link>
         </div>
       </section>
 
@@ -524,6 +538,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-6">
             <a href="#inicio" className="text-marc-text-muted hover:text-white text-sm transition-colors">Inicio</a>
             <a href="#caracteristicas" className="text-marc-text-muted hover:text-white text-sm transition-colors">Características</a>
+            <Link to="/cotizacion" className="text-marc-accent hover:text-white text-sm transition-colors">Cotización</Link>
           </div>
         </div>
       </footer>

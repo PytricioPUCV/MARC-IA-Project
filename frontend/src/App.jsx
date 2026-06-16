@@ -8,6 +8,8 @@ import ChatDashboard from './pages/ChatDashboard';
 import UserProfile from './pages/UserProfile';
 import AdminDashboard from './pages/AdminDashboard';
 import SuggestionsPage from './pages/SuggestionsPage';
+import CotizacionPage from './pages/CotizacionPage';
+import CotizacionResultPage from './pages/CotizacionResultPage';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -54,6 +56,10 @@ function App() {
               path="/info"
               element={<LandingPage />}
             />
+
+            {/* Public — Cotización */}
+            <Route path="/cotizacion" element={<CotizacionPage />} />
+            <Route path="/cotizacion/resultado" element={<CotizacionResultPage />} />
 
             {/* Private — Chat Dashboard */}
             <Route
