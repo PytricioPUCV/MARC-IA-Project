@@ -8,11 +8,22 @@ init_db() crea las tablas al arrancar la app
 
 import os
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
-load_dotenv()
+# Cargar variables en orden de prioridad: ENV_MODE -> .env.local -> .env
+env_mode = os.getenv("ENV_MODE")
+if env_mode:
+    path = find_dotenv(f".env.{env_mode}")
+    if path:
+        load_dotenv(path)
+path_local = find_dotenv(".env.local")
+if path_local:
+    load_dotenv(path_local)
+path_default = find_dotenv(".env")
+if path_default:
+    load_dotenv(path_default)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 

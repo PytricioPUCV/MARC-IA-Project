@@ -14,7 +14,7 @@ Each building image should be:
 | File | Building |
 |------|----------|
 | `ibc.jpg` | Sede Isabel Brown Caces (IBC) |
-
+| `ene.jpg` | Escuela de Negocios y Economía (ENE) |
 ## Adding new buildings
 
 1. Place the image in this folder (500×500, square).

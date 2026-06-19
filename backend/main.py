@@ -19,7 +19,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 import httpx
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -29,11 +29,27 @@ from sqlalchemy import desc, func as sa_func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-load_dotenv()
+import concurrent.futures
+
+# Executor dedicado de un solo hilo para evitar crashes de SQLite en ChromaDB
+rag_executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+
+# Cargar variables en orden de prioridad: ENV_MODE -> .env.local -> .env
+env_mode = os.getenv("ENV_MODE")
+if env_mode:
+    path = find_dotenv(f".env.{env_mode}")
+    if path:
+        load_dotenv(path)
+path_local = find_dotenv(".env.local")
+if path_local:
+    load_dotenv(path_local)
+path_default = find_dotenv(".env")
+if path_default:
+    load_dotenv(path_default)
 
 # ── Importar DB y modelos después de load_dotenv ──
 from database import get_db, init_db  # noqa: E402
-from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest  # noqa: E402
+from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest, InstitutionNotification, UserNotificationStatus  # noqa: E402
 from suggestion_schemas import SuggestionCreate, SuggestionResponse, SuggestionUpdateStatus
 from quotation_schemas import QuotationCreateRequest
 
@@ -57,12 +73,19 @@ app.add_middleware(
         "http://localhost:5173",
         "http://localhost:5174",
         "http://localhost:5175",
-        "https://vm43c9w7-5173.brs.devtunnels.ms"
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+        "http://127.0.0.1:5175",
+        "https://posted-epic-likely-concerns.trycloudflare.com",
+        "https://vm43c9w7-5173.brs.devtunnels.ms",
+        "https://f8sjrhlz-5173.brs.devtunnels.ms",
     ],
-    allow_origin_regex=r"https://.*\.brs\.devtunnels\.ms",
+    # Permite devtunnels, trycloudflare, ngrok-free y ngrok.io (tanto http como https)
+    allow_origin_regex=r"^https?://.*\.(brs\.devtunnels\.ms|trycloudflare\.com|ngrok-free\.app|ngrok\.io)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
@@ -495,10 +518,13 @@ async def chat_endpoint(
         db.add(user_msg)
         await db.flush()
 
+        import asyncio
         from rag_engine import chat as rag_chat
-        resultado = rag_chat(
-            request.consulta,
-            reduced_mobility=current_user.reduced_mobility,
+        
+        loop = asyncio.get_running_loop()
+        resultado = await loop.run_in_executor(
+            rag_executor,
+            lambda: rag_chat(request.consulta, reduced_mobility=current_user.reduced_mobility)
         )
 
         # Guardar mensaje del bot
@@ -716,7 +742,7 @@ async def reject_suggestion(
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok"}
+    return {"status": "ok", "ok": True}
 
 
 # ═══════════════════════════════════════════════
@@ -1563,4 +1589,159 @@ async def admin_eliminar_cotizacion(
         logger.error("Error al eliminar cotización: %s", exc)
         await db.rollback()
         raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+# ═══════════════════════════════════════════════
+# NOTIFICATIONS & ALERTS ENDPOINTS
+# ═══════════════════════════════════════════════
+
+class NotificationCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    content: str = Field(..., min_length=1, max_length=5000)
+
+
+@app.post("/api/admin/notifications")
+async def create_notification(
+    body: NotificationCreate,
+    admin_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Crea una alerta/notificación institucional enviada por un admin a su misma institución.
+    El dominio se deriva del correo del admin.
+    """
+    email = admin_user.email
+    if "@" not in email:
+        raise HTTPException(status_code=400, detail="El correo del administrador no tiene un formato válido.")
+    domain = email.split("@")[1].strip()
+
+    try:
+        notification = InstitutionNotification(
+            sender_id=admin_user.id,
+            sender_email=email,
+            domain=domain,
+            title=body.title,
+            content=body.content,
+        )
+        db.add(notification)
+        await db.commit()
+        await db.refresh(notification)
+
+        return {
+            "message": "Notificación enviada con éxito.",
+            "notification": {
+                "id": str(notification.id),
+                "title": notification.title,
+                "domain": notification.domain,
+                "created_at": notification.created_at.isoformat(),
+            }
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error al crear notificación: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.get("/api/notifications")
+async def get_notifications(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Obtiene todas las notificaciones/alertas pertenecientes al dominio institucional del usuario actual.
+    Inyecta si la notificación fue leída o no basándose en user_notification_statuses.
+    """
+    email = current_user.email
+    if "@" not in email:
+        raise HTTPException(status_code=400, detail="El correo del usuario no tiene un formato válido.")
+    domain = email.split("@")[1].strip()
+
+    try:
+        stmt = (
+            select(
+                InstitutionNotification,
+                UserNotificationStatus.id.is_not(None).label("is_read")
+            )
+            .outerjoin(
+                UserNotificationStatus,
+                (InstitutionNotification.id == UserNotificationStatus.notification_id)
+                & (UserNotificationStatus.user_id == current_user.id)
+            )
+            .where(InstitutionNotification.domain == domain)
+            .order_by(desc(InstitutionNotification.created_at))
+        )
+
+        result = await db.execute(stmt)
+        rows = result.all()
+
+        notifications = []
+        for row in rows:
+            notif, is_read = row
+            notifications.append({
+                "id": str(notif.id),
+                "sender_email": notif.sender_email,
+                "domain": notif.domain,
+                "title": notif.title,
+                "content": notif.content,
+                "created_at": notif.created_at.isoformat(),
+                "is_read": bool(is_read),
+            })
+
+        return notifications
+    except SQLAlchemyError as exc:
+        logger.error("Error al obtener notificaciones: %s", exc)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.post("/api/notifications/{notification_id}/read")
+async def mark_notification_as_read(
+    notification_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Marca una notificación específica como leída por el usuario actual.
+    Inserta un registro en user_notification_statuses si no existía previamente.
+    """
+    try:
+        email = current_user.email
+        if "@" not in email:
+            raise HTTPException(status_code=400, detail="El correo del usuario no tiene un formato válido.")
+        domain = email.split("@")[1].strip()
+
+        notif_result = await db.execute(
+            select(InstitutionNotification).where(
+                (InstitutionNotification.id == notification_id)
+                & (InstitutionNotification.domain == domain)
+            )
+        )
+        notif = notif_result.scalar_one_or_none()
+        if not notif:
+            raise HTTPException(status_code=404, detail="Notificación no encontrada o no pertenece a tu institución")
+
+        status_result = await db.execute(
+            select(UserNotificationStatus).where(
+                (UserNotificationStatus.notification_id == notification_id)
+                & (UserNotificationStatus.user_id == current_user.id)
+            )
+        )
+        status_read = status_result.scalar_one_or_none()
+
+        if not status_read:
+            status_read = UserNotificationStatus(
+                user_id=current_user.id,
+                notification_id=notification_id,
+                is_read=True,
+            )
+            db.add(status_read)
+            await db.commit()
+
+        return {"message": "Notificación marcada como leída con éxito."}
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        logger.error("Error al marcar notificación como leída: %s", exc)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
 

@@ -401,3 +401,80 @@ class QuotationRequest(Base):
 
     def __repr__(self) -> str:
         return f"<QuotationRequest {self.id} [{self.plan_name}] - {self.request_status}>"
+
+
+class InstitutionNotification(Base):
+    """
+    Representa una alerta o notificación institucional.
+    Segmentada por el dominio del correo del administrador emisor.
+    """
+    __tablename__ = "institution_notifications"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    sender_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    sender_email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    domain: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    content: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        index=True,
+    )
+
+    def __repr__(self) -> str:
+        return f"<InstitutionNotification {self.id} - {self.title[:30]}>"
+
+
+class UserNotificationStatus(Base):
+    """
+    Registra si un usuario ha leído una notificación.
+    """
+    __tablename__ = "user_notification_statuses"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    notification_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("institution_notifications.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    is_read: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+    )
+    read_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+    def __repr__(self) -> str:
+        return f"<UserNotificationStatus User:{self.user_id} Notif:{self.notification_id}>"
+

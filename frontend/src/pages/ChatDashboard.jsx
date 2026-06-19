@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
 import {
   Brain, LogOut, Send, Sparkles, Accessibility,
@@ -252,12 +253,16 @@ function ChatMessage({ mensaje, questionText, token, sessionId }) {
       </div>
 
       <div className={`max-w-[80%] ${esUsuario ? 'text-right' : ''}`}>
-        <div className={`inline-block px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+        <div className={`inline-block px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
           esUsuario
             ? 'bg-gradient-to-r from-marc-primary to-marc-accent text-white'
             : 'bg-marc-surface-card border border-marc-border/50 text-marc-text'
         }`}>
-          {mensaje.texto}
+          <div className="flex flex-col gap-2 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4">
+            <ReactMarkdown>
+              {mensaje.texto}
+            </ReactMarkdown>
+          </div>
         </div>
 
         {/* Building image — only on bot messages */}

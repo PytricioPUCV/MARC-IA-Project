@@ -2,7 +2,7 @@
 rag_engine.py — Motor de RAG (Retrieval Augmented Generation)
 
 Se conecta a ChromaDB, busca documentos relevantes por embedding,
-consulta Gemini para generar respuestas contextualizadas.
+consulta DeepSeek para generar respuestas contextualizadas.
 """
 
 """
@@ -13,13 +13,17 @@ Usa sentence-transformers para embeddings y ChromaDB para búsqueda.
 import os
 import sys
 import warnings
-import google.generativeai as genai
+from openai import OpenAI
 warnings.filterwarnings('ignore')
 
-# Configurar Gemini si hay API key
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
+# Configurar DeepSeek (usa API compatible con OpenAI)
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
+deepseek_client = None
+if DEEPSEEK_API_KEY:
+    deepseek_client = OpenAI(
+        api_key=DEEPSEEK_API_KEY,
+        base_url="https://api.deepseek.com"
+    )
 
 # Agregar raiz del proyecto y directorio scripts al path para importar procesar_chromadb
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -105,7 +109,7 @@ Al responder preguntas de orientación, ubicación o rutas:
 
 
 def generar_respuesta(consulta: str, documentos: list, reduced_mobility: bool = False) -> str:
-    """Genera respuesta basada en los documentos encontrados usando Gemini.
+    """Genera respuesta basada en los documentos encontrados usando DeepSeek.
     
     Args:
         consulta: Pregunta del usuario.
@@ -120,7 +124,7 @@ def generar_respuesta(consulta: str, documentos: list, reduced_mobility: bool = 
     for i, doc in enumerate(documentos[:15], 1):
         contexto += f"Fragmento de {doc['titulo']}:\n{doc['documento']}\n\n"
         
-    if not GEMINI_API_KEY:
+    if not deepseek_client:
         # Fallback a modo offline
         partes = ["Segun la informacion disponible en nuestros documentos:\n"]
         if reduced_mobility:
@@ -136,26 +140,28 @@ def generar_respuesta(consulta: str, documentos: list, reduced_mobility: bool = 
     if reduced_mobility:
         bloque_accesibilidad = f"\n{_INSTRUCCIONES_MOVILIDAD_REDUCIDA}\n"
 
-    prompt = f"""Eres MARC-IA, el asistente virtual de la universidad.
+    system_prompt = f"""Eres MARC-IA, el asistente virtual de la universidad.
 Utiliza la siguiente información de contexto para responder la pregunta del usuario. 
 Si la respuesta no se encuentra en el contexto, indica amablemente que no tienes esa información y no inventes datos.
 Si los documentos recuperados contienen reportes validados por administrador, debes considerarlos como información actualizada del sistema. Indica que la información proviene de un reporte validado y no inventes datos adicionales.
 Responde de manera natural, clara y concisa.
 {bloque_accesibilidad}
 Contexto de la base de conocimiento:
-{contexto}
-
-Pregunta del usuario: {consulta}
-
-Respuesta:
-"""
+{contexto}"""
 
     try:
-        model = genai.GenerativeModel('gemini-3.5-flash')
-        respuesta_gemini = model.generate_content(prompt)
-        return respuesta_gemini.text
+        respuesta = deepseek_client.chat.completions.create(
+            model="deepseek-chat",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": consulta}
+            ],
+            max_tokens=1024,
+            temperature=0.7,
+        )
+        return respuesta.choices[0].message.content
     except Exception as e:
-        print(f"Error al contactar Gemini: {e}")
+        print(f"Error al contactar DeepSeek: {e}")
         if '429' in str(e):
             return "El servicio de IA está temporalmente saturado. Por favor, intenta de nuevo en unos minutos. 🙏"
         return "Lo siento, ocurrió un error temporal al procesar tu consulta. Por favor, intenta de nuevo en unos momentos."

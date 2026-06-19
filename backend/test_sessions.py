@@ -6,8 +6,18 @@ from jose import jwt
 import httpx
 
 # Cargar .env
-from dotenv import load_dotenv
-load_dotenv()
+from dotenv import find_dotenv, load_dotenv
+env_mode = os.getenv("ENV_MODE")
+if env_mode:
+    path = find_dotenv(f".env.{env_mode}")
+    if path:
+        load_dotenv(path)
+path_local = find_dotenv(".env.local")
+if path_local:
+    load_dotenv(path_local)
+path_default = find_dotenv(".env")
+if path_default:
+    load_dotenv(path_default)
 
 from main import app, JWT_SECRET
 from database import get_db, async_session, init_db
@@ -95,7 +105,7 @@ async def run_test():
         res5 = await client.delete(f"/api/sessions/{manual_session_id}", headers=headers)
         assert res5.status_code == 200, f"Error eliminando sesión: {res5.text}"
         
-        print("✅ Todas las pruebas backend de sesiones fueron exitosas.")
+        print("[OK] Todas las pruebas backend de sesiones fueron exitosas.")
 
 if __name__ == "__main__":
     asyncio.run(run_test())

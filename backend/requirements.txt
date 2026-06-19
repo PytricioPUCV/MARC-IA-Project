@@ -22,3 +22,6 @@ pydantic>=2.0,<3.0             # Validación de schemas
 
 # ── Pasarela de Pago ──
 # (Flow.cl usa httpx directamente, que ya está instalado)
+
+# ── IA / LLM ──
+openai>=1.30,<2.0                # Cliente para DeepSeek (API compatible con OpenAI)
