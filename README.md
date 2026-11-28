@@ -176,7 +176,26 @@ POSTGRES_USER=marcia
 POSTGRES_PASSWORD=cambia-esta-password
 POSTGRES_DB=marcia_db
 DATABASE_URL=postgresql+asyncpg://marcia:cambia-esta-password@localhost:5432/marcia_db
+
+# DeepSeek (vacío = modo offline, sin IA)
+DEEPSEEK_API_KEY=sk-xxxxxxxx
+
+# Flow.cl (pagos; usa el sandbox en desarrollo)
+FLOW_API_KEY=tu-flow-api-key
+FLOW_SECRET_KEY=tu-flow-secret-key
+FLOW_URL=https://sandbox.flow.cl/api
+
+# URLs de la aplicación
+FRONTEND_URL=http://localhost:5173
+BACKEND_URL=http://localhost:8000
+
+# Administradores, separados por comas
+ADMIN_EMAILS=admin@mail.pucv.cl
 ```
+
+Si no vas a probar pagos, deja `FLOW_API_KEY` y `FLOW_SECRET_KEY` vacías: las cotizaciones quedan deshabilitadas.
+
+La variable opcional `ENV_MODE` se define en la terminal (no en el archivo): con `ENV_MODE=demo` se carga primero `backend/.env.demo`.
 
 #### Frontend (`frontend/.env`)
 
@@ -489,12 +508,13 @@ Los tests no necesitan PostgreSQL, ChromaDB, claves de API ni archivos `.env`: l
 
 Para ejecutar solo los tests basta con `requirements-ci.txt`, que omite las dependencias pesadas de IA.
 
-### Frontend (lint y build)
+### Frontend (lint, tests y build)
 
 ```bash
 cd frontend
 npm ci
 npm run lint
+npm test
 npm run build
 ```
 
@@ -505,7 +525,7 @@ GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) se ejecuta en cada push y 
 | Job | Entorno | Qué valida |
 |:---|:---|:---|
 | `backend` | Python 3.12 (`requirements-ci.txt`) | Schemas Pydantic, motor RAG, servicio de documentos, cliente de Flow, autenticación, control de acceso y endpoints de la API |
-| `frontend` | Node 22 | Reglas de ESLint y build de producción con Vite |
+| `frontend` | Node 22 | Reglas de ESLint, tests de sesión con Vitest y build de producción con Vite |
 
 ---
 
