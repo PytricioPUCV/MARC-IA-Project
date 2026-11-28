@@ -483,11 +483,11 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest
 ```
 
-Para ejecutar solo los tests basta con `requirements-ci.txt`, que omite las dependencias pesadas de IA.
-
 Los tests no necesitan PostgreSQL, ChromaDB, claves de API ni archivos `.env`: la base de datos y los servicios externos se reemplazan por dobles de prueba. Los casos marcados como `xfail` documentan errores conocidos que aún no se corrigen.
 
 `backend/check_sessions.py` es una verificación manual aparte, que sí requiere la base de datos y un `.env` configurado.
+
+Para ejecutar solo los tests basta con `requirements-ci.txt`, que omite las dependencias pesadas de IA.
 
 ### Frontend (lint y build)
 
