@@ -3,7 +3,14 @@
 from sqlalchemy import delete, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import ChatLog, Feedback, QuotationRequest, Suggestion, User
+from models import (
+    ChatLog,
+    Feedback,
+    PrivacyRequest,
+    QuotationRequest,
+    Suggestion,
+    User,
+)
 
 
 async def eliminar_cuenta(db: AsyncSession, user: User) -> None:
@@ -15,7 +22,10 @@ async def eliminar_cuenta(db: AsyncSession, user: User) -> None:
     - Registro de consultas, calificaciones y sugerencias: se eliminan.
     - Sugerencias aprobadas: su texto ya es parte de la base de conocimiento,
       así que se conservan sin identificar a quien las envió.
-    - Si era administrador, se quita su correo de lo que validó o contactó.
+    - Si era administrador, se quita su correo de lo que validó, contactó o
+      resolvió.
+    - Las solicitudes de privacidad se conservan para poder responderlas; la
+      base de datos las desvincula de la cuenta.
     """
 
     def del_usuario(modelo):
@@ -41,5 +51,10 @@ async def eliminar_cuenta(db: AsyncSession, user: User) -> None:
         update(QuotationRequest)
         .where(QuotationRequest.contacted_by == user.email)
         .values(contacted_by=None)
+    )
+    await db.execute(
+        update(PrivacyRequest)
+        .where(PrivacyRequest.resolved_by == user.email)
+        .values(resolved_by=None)
     )
     await db.delete(user)

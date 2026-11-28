@@ -324,6 +324,41 @@ class Suggestion(Base):
         return f"<Suggestion {self.id} - {self.status}>"
 
 
+class PrivacyRequest(Base):
+    """
+    Solicitud sobre datos personales (acceso, rectificación, cancelación, etc.).
+
+    Va en una tabla propia, separada de las sugerencias, para que ningún flujo
+    pueda publicarla en la base de conocimiento ni enviarla a la IA. Puede
+    enviarla cualquier persona, con o sin cuenta.
+    """
+
+    __tablename__ = "privacy_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    contact_email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    # True si se envió con sesión iniciada: el correo es el de la cuenta.
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    request_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pendiente", index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    resolved_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<PrivacyRequest {self.id} [{self.request_type}] - {self.status}>"
+
+
 class QuotationRequest(Base):
     """
     Solicitud de cotización comercial de MARC-IA.
