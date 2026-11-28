@@ -40,14 +40,15 @@ describe('política de privacidad', () => {
     expect(texto).toContain('No son anónimas');
   });
 
-  it('ofrece Sugerencias y reportes como canal, sin publicar correos', () => {
+  it('dirige a la solicitud de privacidad, sin publicar correos', () => {
     const texto = abrirPolitica();
-    const enlace = screen.getByRole('link', { name: 'Sugerencias y reportes' });
+    const enlace = screen.getByRole('link', { name: 'solicitud de privacidad' });
 
-    expect(enlace.getAttribute('href')).toBe('/suggestions');
+    expect(enlace.getAttribute('href')).toBe('/privacidad/solicitud');
     // En otra pestaña, para no perder el formulario de inicio de sesión.
     expect(enlace.getAttribute('target')).toBe('_blank');
-    expect(texto).toContain('disponible al iniciar sesión');
+    expect(texto).toContain('tengas o no cuenta');
+    expect(texto).toContain('no se publica, no se incorpora a la base de conocimiento ni se envía a la IA');
     expect(texto).not.toMatch(/soporte/i);
     expect(texto).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/);
   });

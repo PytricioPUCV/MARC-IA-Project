@@ -16,6 +16,7 @@
 
 .admin-tabs {
   display: flex;
+  overflow-x: auto;
   gap: 0.25rem;
   max-width: 72rem;
   margin: 0 auto;
