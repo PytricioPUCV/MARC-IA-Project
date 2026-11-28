@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import ChatSidebar from '../components/ChatSidebar';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -146,7 +147,7 @@ function FeedbackButtons({ question, answer, token, sessionId }) {
     setSelected(pendingType);
 
     try {
-      await fetch(`${API_BASE}/api/feedback`, {
+      await apiFetch(`${API_BASE}/api/feedback`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -494,7 +495,7 @@ export default function ChatDashboard() {
 
 
   const fetchSessions = useCallback(() => (
-    fetch(`${API_BASE}/api/sessions`, {
+    apiFetch(`${API_BASE}/api/sessions`, {
       headers: { Authorization: `Bearer ${token}` }
     })
       .then(async (res) => {
@@ -518,7 +519,7 @@ export default function ChatDashboard() {
     try {
       setCargando(true);
       setMensajes([]);
-      const res = await fetch(`${API_BASE}/api/sessions/${sessionId}/messages`, {
+      const res = await apiFetch(`${API_BASE}/api/sessions/${sessionId}/messages`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -552,7 +553,7 @@ export default function ChatDashboard() {
   const handleDeleteSession = async (sessionId) => {
     if (!window.confirm('¿Seguro que quieres eliminar esta conversación?')) return;
     try {
-      const res = await fetch(`${API_BASE}/api/sessions/${sessionId}`, {
+      const res = await apiFetch(`${API_BASE}/api/sessions/${sessionId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -574,7 +575,7 @@ export default function ChatDashboard() {
     setError(null);
 
     try {
-      const response = await fetch(`${API_BASE}/api/chat`, {
+      const response = await apiFetch(`${API_BASE}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

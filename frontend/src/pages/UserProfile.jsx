@@ -5,6 +5,7 @@ import {
   LogOut, Trash2, AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -117,7 +118,7 @@ export default function UserProfile() {
 
     setTogglingPref(true);
     try {
-      const res = await fetch(`${API_BASE}/api/user/preferences`, {
+      const res = await apiFetch(`${API_BASE}/api/user/preferences`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

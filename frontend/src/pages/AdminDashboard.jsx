@@ -6,6 +6,7 @@ import AdminDocEdit from './AdminDocEdit';
 import AdminAnalytics from './AdminAnalytics';
 import AdminSuggestions from './AdminSuggestions';
 import AdminCotizaciones from './AdminCotizaciones';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -50,7 +51,7 @@ export default function AdminDashboard() {
     setReindexResult(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/admin/reindex`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/reindex`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,

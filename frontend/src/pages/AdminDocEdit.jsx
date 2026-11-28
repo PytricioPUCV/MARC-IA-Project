@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -19,7 +20,7 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
       setError(null);
       try {
         const path = encodeURIComponent(doc.path);
-        const res = await fetch(`${API_BASE}/api/admin/documents/${path}`, {
+        const res = await apiFetch(`${API_BASE}/api/admin/documents/${path}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) {
@@ -49,7 +50,7 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
 
     try {
       const path = encodeURIComponent(doc.path);
-      const res = await fetch(`${API_BASE}/api/admin/documents/${path}`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/documents/${path}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

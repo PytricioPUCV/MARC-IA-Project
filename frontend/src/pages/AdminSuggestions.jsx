@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Loader2, CheckCircle, Clock } from 'lucide-react';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -12,7 +13,7 @@ export default function AdminSuggestions({ token }) {
   const [toast, setToast] = useState(null);
 
   const fetchSuggestions = useCallback(() => (
-    fetch(`${API_BASE}/api/admin/suggestions/pending`, {
+    apiFetch(`${API_BASE}/api/admin/suggestions/pending`, {
       headers: { Authorization: `Bearer ${token}` }
     })
       .then(async (res) => {
@@ -32,7 +33,7 @@ export default function AdminSuggestions({ token }) {
 
     setApprovingId(id);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/suggestions/${id}/approve`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/suggestions/${id}/approve`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -55,7 +56,7 @@ export default function AdminSuggestions({ token }) {
 
     setRejectingId(id);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/suggestions/${id}/reject`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/suggestions/${id}/reject`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` }
       });

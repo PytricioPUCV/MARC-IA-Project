@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -14,7 +15,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
   const [deletingPath, setDeletingPath] = useState(null);
 
   const fetchDocs = useCallback(() => (
-    fetch(`${API_BASE}/api/admin/documents`, {
+    apiFetch(`${API_BASE}/api/admin/documents`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(async (res) => {
@@ -53,7 +54,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch(`${API_BASE}/api/admin/documents`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/documents`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -81,7 +82,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
 
     setDeletingPath(doc.path);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/documents/${encodeURIComponent(doc.path)}`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/documents/${encodeURIComponent(doc.path)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

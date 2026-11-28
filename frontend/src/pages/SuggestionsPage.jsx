@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../contexts/useAuth';
 import { ChevronLeft, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -23,7 +24,7 @@ export default function SuggestionsPage() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/suggestions`, {
+      const res = await apiFetch(`${API_BASE}/api/suggestions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
