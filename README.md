@@ -35,6 +35,7 @@
 - [API Endpoints](#-api-endpoints)
 - [Flujo de Autenticación](#-flujo-de-autenticación)
 - [Comandos Docker Útiles](#-comandos-docker-útiles)
+- [Tests y CI](#-tests-y-ci)
 - [Equipo](#-equipo)
 
 ---
@@ -72,7 +73,7 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 │                       BACKEND API                         │
 │ FastAPI · Uvicorn (async) · SQLAlchemy 2.x (asyncpg)      │
 │ POST /api/auth/google → Validación + Upsert + JWT         │
-│ POST /api/chat        → RAG (ChromaDB + Gemini)           │
+│ POST /api/chat        → RAG (ChromaDB + DeepSeek)         │
 │ GET  /api/health      → Health check                      │
 └──────────────────┬─────────────────────────┬───────────────┘
                    │ postgresql+asyncpg      │ Vector/LLM
@@ -89,7 +90,7 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 │                    MOTOR RAG (Local)                      │
 │ ChromaDB (Vector DB) · Búsqueda Híbrida (Dense + Sparse)  │
 │ SentenceTransformers (paraphrase-multilingual-MiniLM)     │
-│ Google Gemini AI (Generación de respuesta con contexto)   │
+│ DeepSeek API (Generación de respuesta con contexto)       │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -117,9 +118,9 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 | python-jose | 3.3+ | Firma y verificación JWT (HS256) |
 | httpx | 0.27+ | Cliente HTTP async (Google userinfo) |
 | python-dotenv | 1.x | Carga de variables de entorno |
-| ChromaDB | 0.5+ | Base de datos vectorial para contexto |
-| SentenceTransformers | 3.x | Embeddings multilingües (MiniLM-L12) |
-| Google GenAI | 0.8+ | Generación de respuestas naturales |
+| ChromaDB | 1.5.9 | Base de datos vectorial para contexto |
+| SentenceTransformers | 5.5.1 | Embeddings multilingües (MiniLM-L12) |
+| DeepSeek (SDK `openai`) | 1.x | Generación de respuestas con el modelo `deepseek-chat` |
 
 ### Infraestructura
 | Tecnología | Versión | Propósito |
@@ -133,7 +134,7 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 
 Antes de clonar el proyecto, asegúrate de tener instalado:
 
-- **Node.js** ≥ 18.x y **npm** ≥ 9.x
+- **Node.js** ≥ 22.12 y **npm** ≥ 10.x
 - **Python** ≥ 3.12
 - **Docker Desktop** (con Docker Compose incluido)
 - **Git**
@@ -215,6 +216,8 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+> La instalación incluye `chromadb` y `sentence-transformers` (con PyTorch), así que descarga varios cientos de MB; en Linux puede superar 1 GB. El modelo de embeddings se descarga la primera vez que se usa el chat.
+
 ### 5. Instalar dependencias del Frontend
 
 ```bash
@@ -286,7 +289,7 @@ MARC-IA-Project/
 │   ├── main.py                 # App FastAPI — endpoints, static files y lifespan
 │   ├── database.py             # Motor async SQLAlchemy + get_db()
 │   ├── models.py               # Entidades ORM (User, ChatSession, ChatLog, etc.)
-│   ├── rag_engine.py           # Motor RAG (ChromaDB + Gemini AI)
+│   ├── rag_engine.py           # Motor RAG (ChromaDB + DeepSeek)
 │   └── venv/                   # Entorno virtual (no versionado)
 │
 ├── frontend/
@@ -480,6 +483,8 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest
 ```
 
+Para ejecutar solo los tests basta con `requirements-ci.txt`, que omite las dependencias pesadas de IA.
+
 Los tests no necesitan PostgreSQL, ChromaDB, claves de API ni archivos `.env`: la base de datos y los servicios externos se reemplazan por dobles de prueba. Los casos marcados como `xfail` documentan errores conocidos que aún no se corrigen.
 
 `backend/check_sessions.py` es una verificación manual aparte, que sí requiere la base de datos y un `.env` configurado.
@@ -499,8 +504,8 @@ GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) se ejecuta en cada push y 
 
 | Job | Entorno | Qué valida |
 |:---|:---|:---|
-| `backend` | Python 3.12 | Schemas Pydantic, motor RAG, servicio de documentos, cliente de Flow, autenticación, control de acceso y endpoints de la API |
-| `frontend` | Node 20 | Reglas de ESLint y build de producción con Vite |
+| `backend` | Python 3.12 (`requirements-ci.txt`) | Schemas Pydantic, motor RAG, servicio de documentos, cliente de Flow, autenticación, control de acceso y endpoints de la API |
+| `frontend` | Node 22 | Reglas de ESLint y build de producción con Vite |
 
 ---
 
