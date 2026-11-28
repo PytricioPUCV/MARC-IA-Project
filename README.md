@@ -14,6 +14,8 @@
 
 *Asistente virtual inteligente que utiliza tecnología RAG para brindar orientación institucional precisa a estudiantes de la Pontificia Universidad Católica de Valparaíso.*
 
+<img src="docs/marc-ia-portada.gif" alt="Recorrido por la portada de MARC-IA: titular, temas, cómo funciona y movilidad reducida" width="100%">
+
 ---
 
 **Grupo 5 · Taller de Ingeniería de Software**
@@ -24,6 +26,7 @@
 
 ## 📋 Tabla de Contenidos
 
+- [Demo](#-demo)
 - [Capturas](#-capturas)
 - [Descripción](#-descripción)
 - [Arquitectura](#-arquitectura)
@@ -35,16 +38,22 @@
 - [Esquema de Base de Datos](#-esquema-de-base-de-datos)
 - [API Endpoints](#-api-endpoints)
 - [Flujo de Autenticación](#-flujo-de-autenticación)
+- [Flujo de Sugerencias](#-flujo-de-sugerencias)
 - [Comandos Docker Útiles](#-comandos-docker-útiles)
 - [Tests y CI](#-tests-y-ci)
 - [Equipo](#-equipo)
 
 ---
 
-## 📸 Capturas
+## 🎬 Demo
 
-<!-- Demo: guarda el GIF en docs/marc-ia-demo.gif y quita las marcas de comentario de la línea siguiente. -->
-<!-- <p align="center"><img src="docs/marc-ia-demo.gif" alt="Demostración de MARC-IA" width="100%"></p> -->
+Dos preguntas en el chat: la fecha de la Expo Software y dónde queda el edificio IBC, con la foto del edificio y las fuentes de la respuesta.
+
+![Demostración del chat de MARC-IA: dos preguntas, sus respuestas y las fuentes](docs/marc-ia-demo.gif)
+
+---
+
+## 📸 Capturas
 
 ### Inicio
 
@@ -487,6 +496,19 @@ Health check del servicio.
 5. Ejecuta un **Upsert** en PostgreSQL: si el usuario ya existe, actualiza nombre/foto; si no, lo registra
 6. Firma un **JWT propio** que incluye el `user_id` (UUID de la BD), rol y datos del usuario
 7. El frontend almacena el JWT en `localStorage` y redirige a `/chat`
+
+---
+
+## 💡 Flujo de Sugerencias
+
+1. Desde **Sugerencias y reportes**, una persona con sesión envía un título y una descripción. Queda como *Pendiente*.
+2. Un administrador la revisa en la pestaña **Sugerencias** del panel.
+3. Si la **valida**, se genera un documento en `99_Reportes_Validados`, se reindexa ChromaDB y MARC-IA puede usarlo en sus respuestas.
+4. Si la **rechaza**, no se publica ni se indexa.
+
+![Envío de una sugerencia y su llegada como pendiente al panel de administración](docs/marc-ia-sugerencia.gif)
+
+*El panel de administración que aparece al final todavía no tiene el diseño nuevo. El correo de la cuenta está tapado.*
 
 ---
 
