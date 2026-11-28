@@ -5,6 +5,11 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // El backend solo admite por CORS los puertos 5173-5175 en local
+  // (el puerto por defecto de preview, 4173, quedaría bloqueado).
+  preview: {
+    port: 5174,
+  },
   server: {
     allowedHosts: true,
     proxy: {
