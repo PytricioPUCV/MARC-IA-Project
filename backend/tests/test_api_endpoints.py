@@ -356,6 +356,13 @@ def test_cotizacion_con_plan_invalido(client, flow):
     assert flow["ordenes"] == []
 
 
+def test_cotizacion_con_email_invalido_no_llega_a_flow(client, db, flow):
+    datos = {**COTIZACION, "contact_email": "no-es-un-correo"}
+    assert client.post("/api/cotizacion", json=datos).status_code == 422
+    assert flow["ordenes"] == []
+    assert db.added == []
+
+
 def test_cotizacion_devuelve_url_de_pago(client, db, flow):
     respuesta = client.post("/api/cotizacion", json=COTIZACION)
     assert respuesta.status_code == 200

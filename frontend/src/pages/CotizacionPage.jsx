@@ -103,6 +103,10 @@ function ContactModal({ isOpen, onClose, selectedPlan }) {
       const data = await res.json();
 
       if (!res.ok) {
+        // En errores de validación (422) `detail` es una lista, no un texto.
+        if (Array.isArray(data.detail)) {
+          throw new Error('Revisa los datos del formulario, en especial el correo electrónico.');
+        }
         throw new Error(data.detail || 'Error al procesar la solicitud');
       }
 

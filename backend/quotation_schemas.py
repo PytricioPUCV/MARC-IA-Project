@@ -23,7 +23,7 @@ class QuotationCreateRequest(BaseModel):
         ..., min_length=2, max_length=255,
         description="Nombre completo del solicitante",
     )
-    contact_email: str = Field(
+    contact_email: EmailStr = Field(
         ..., min_length=5, max_length=255,
         description="Email de contacto del solicitante",
     )
