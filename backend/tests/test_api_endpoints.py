@@ -223,17 +223,17 @@ def test_rechazar_sugerencia_inexistente(client, como_admin, db):
     assert respuesta.status_code == 404
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: una sugerencia Rechazada todavía puede aprobarse y publicarse",
-)
 def test_no_se_puede_aprobar_una_sugerencia_rechazada(
-    client, como_admin, db, reindexado
+    client, como_admin, db, reindexado, carpeta_documentos
 ):
     rechazada = sugerencia("Rechazada")
     db.queue(rechazada)
-    client.patch(f"/api/admin/suggestions/{rechazada.id}/approve")
+    respuesta = client.patch(f"/api/admin/suggestions/{rechazada.id}/approve")
+    assert respuesta.status_code == 409
     assert rechazada.status == "Rechazada"
+    assert list(carpeta_documentos.iterdir()) == []
+    assert reindexado == []
+    assert db.commits == 0
 
 
 # ── Documentos (admin) ──

@@ -651,6 +651,12 @@ async def approve_suggestion(
             }
         }
 
+    if suggestion.status != "Pendiente":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Solo se pueden aprobar sugerencias pendientes (estado actual: {suggestion.status})",
+        )
+
     from admin_service import escribir_documento as svc_escribir, reindexar_chromadb as svc_reindexar
 
     # 1. Generar Markdown
