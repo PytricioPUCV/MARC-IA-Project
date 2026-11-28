@@ -4,8 +4,8 @@ import {
   CheckCircle, Clock, XCircle, AlertTriangle,
   ArrowLeft, ArrowRight, Loader2
 } from 'lucide-react';
-import Logo from '../components/Logo';
-import ThemeToggle from '../components/ThemeToggle';
+import SiteFooter from '../components/site/SiteFooter';
+import SiteHeader from '../components/site/SiteHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -89,16 +89,8 @@ export default function CotizacionResultPage() {
   }, [token]);
 
   return (
-    <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col">
-      {/* Navbar */}
-      <nav className="sticky top-0 z-40 bg-canvas backdrop-blur-xl border-b border-line">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 group">
-            <Logo responsive />
-          </Link>
-          <ThemeToggle />
-        </div>
-      </nav>
+    <div className="site flex flex-col">
+      <SiteHeader />
 
       {/* Main Content */}
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-12">
@@ -125,7 +117,7 @@ export default function CotizacionResultPage() {
 
               {/* Plan info if available */}
               {result?.plan_name && (
-                <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${config.bgColor} border ${config.borderColor} text-sm font-medium mb-6`}>
+                <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-md ${config.bgColor} border ${config.borderColor} text-sm font-medium mb-6`}>
                   <span className={config.color}>
                     Plan {result.plan_name.charAt(0).toUpperCase() + result.plan_name.slice(1)}
                   </span>
@@ -134,7 +126,7 @@ export default function CotizacionResultPage() {
 
               {/* Reference ID */}
               {(result?.quotation_id || token) && (
-                <div className="bg-canvas border border-line rounded-xl p-4 mb-6 text-left">
+                <div className="bg-canvas border border-line rounded-md p-4 mb-6 text-left">
                   {result?.quotation_id && (
                     <div className="flex items-center justify-between text-xs mb-2">
                       <span className="text-ink-soft">Referencia interna</span>
@@ -154,7 +146,7 @@ export default function CotizacionResultPage() {
               <div className="flex flex-col sm:flex-row items-center gap-3">
                 <Link
                   to="/"
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-line text-ink-soft hover:text-ink hover:border-link/40 text-sm font-medium transition-all"
+                  className="site-btn site-btn--plain w-full sm:w-auto"
                 >
                   <ArrowLeft size={16} />
                   Volver al inicio
@@ -163,7 +155,7 @@ export default function CotizacionResultPage() {
                 {status === 'rejected' && (
                   <Link
                     to="/cotizacion"
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary text-sm font-semibold transition-all"
+                    className="site-btn site-btn--primary w-full sm:w-auto"
                   >
                     Intentar nuevamente
                     <ArrowRight size={16} />
@@ -175,14 +167,7 @@ export default function CotizacionResultPage() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-line py-6 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto text-center">
-          <p className="text-ink-soft text-sm">
-            © 2026 MARC-IA — Pontificia Universidad Católica de Valparaíso
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

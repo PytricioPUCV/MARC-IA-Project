@@ -1,13 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   X, ArrowRight, Building2, Server, Database,
-  CheckCircle, Shield, ChevronRight,
-  Sparkles, Mail, Phone, User, Landmark, Loader2
+  Shield, Mail, Phone, User, Landmark, Loader2
 } from 'lucide-react';
-import Logo from '../components/Logo';
-import PrivacyLinks from '../components/PrivacyLinks';
-import ThemeToggle from '../components/ThemeToggle';
+import SiteFooter from '../components/site/SiteFooter';
+import SiteHeader from '../components/site/SiteHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -107,13 +105,13 @@ function ContactModal({ isOpen, onClose, selectedPlan }) {
         className="cotizacion-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <button onClick={onClose} className="absolute top-4 right-4 text-ink-soft hover:text-ink transition-colors cursor-pointer">
-          <X size={20} />
+        <button onClick={onClose} aria-label="Cerrar" className="absolute top-3 right-3 grid place-items-center w-11 h-11 rounded-md text-ink-soft hover:text-ink cursor-pointer">
+          <X size={20} aria-hidden="true" />
         </button>
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary mb-4">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-md bg-primary mb-4">
             <selectedPlan.icon size={28} className="text-on-primary" />
           </div>
           <h2 className="text-xl font-bold text-ink">{selectedPlan.name}</h2>
@@ -124,7 +122,7 @@ function ContactModal({ isOpen, onClose, selectedPlan }) {
 
         {/* Error */}
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-danger-soft border border-danger/40 text-danger text-xs flex items-start gap-2">
+          <div className="mb-4 p-3 rounded-md bg-danger-soft border border-danger/40 text-danger text-xs flex items-start gap-2">
             <Shield size={16} className="shrink-0 mt-0.5" />
             <p>{error}</p>
           </div>
@@ -240,38 +238,23 @@ function ContactModal({ isOpen, onClose, selectedPlan }) {
 }
 
 
-/* ─── Plan Card ─── */
-function PlanCard({ plan, onSelect }) {
-  const Icon = plan.icon;
-
-  return (
-    <div className="plan-card">
-      <div className="plan-card-header">
-        <div className="plan-card-icon bg-primary">
-          <Icon size={28} className="text-on-primary" />
-        </div>
-        <h3 className="plan-card-title">{plan.name}</h3>
-        <p className="plan-card-desc">{plan.description}</p>
-      </div>
-
-      <button
-        onClick={() => onSelect(plan)}
-        className="plan-card-btn"
-      >
-        Solicitar cotización
-        <ArrowRight size={16} />
-      </button>
-    </div>
-  );
-}
-
-
 /* ═══════════════════════════════════════════
    COTIZACIÓN PAGE — Main component
    ═══════════════════════════════════════════ */
+const PASOS = [
+  ['Elige tu plan', 'Selecciona el plan que mejor se adapte al volumen documental de tu institución.'],
+  ['Pago simbólico', 'Realiza un pago de $1.000 CLP para habilitar tu solicitud formal de cotización.'],
+  ['Te contactamos', 'Nuestro equipo te enviará una cotización personalizada y resolverá tus dudas.'],
+];
+
 export default function CotizacionPage() {
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
+
+  // Se llega desde el final de la portada: la página empieza arriba.
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, []);
 
   const handleSelectPlan = (plan) => {
     setSelectedPlan(plan);
@@ -279,132 +262,59 @@ export default function CotizacionPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-canvas text-ink overflow-x-hidden">
-      {/* Navbar */}
-      <nav className="sticky top-0 z-40 bg-canvas backdrop-blur-xl border-b border-line">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 group">
-            <Logo responsive />
-          </Link>
+    <div className="site">
+      <SiteHeader links={[{ label: 'Volver al inicio', to: '/' }]} />
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Link
-              to="/"
-              className="hidden sm:flex items-center gap-1.5 text-ink-soft hover:text-ink text-sm font-medium transition-colors"
-            >
-              Volver al inicio
-              <ChevronRight size={16} />
-            </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <section className="relative py-16 sm:py-24 px-4 sm:px-6">
-        <div className="relative max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-link/10 border border-link/40 text-link text-sm font-medium mb-6">
-            <Sparkles size={16} />
-            Cotización para instituciones
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight mb-6">
-            Lleva MARC-IA a
-            <span className="block text-ink">
-              tu institución
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-ink-soft max-w-2xl mx-auto mb-4 leading-relaxed">
-            Selecciona el plan que mejor se ajuste a las necesidades de tu institución.
-            Tras un pago simbólico de <strong className="text-ink">$1.000 CLP</strong>,
-            nuestro equipo se pondrá en contacto contigo para una cotización personalizada.
+      <main>
+        <section className="site-wrap page-intro">
+          <h1>Lleva MARC-IA a tu institución</h1>
+          <p className="lead">
+            Selecciona el plan que mejor se ajuste a las necesidades de tu institución. Tras un pago
+            simbólico de <strong className="text-ink">$1.000 CLP</strong>, nuestro equipo se pondrá en
+            contacto contigo para una cotización personalizada.
           </p>
+          <p className="hero-note">Pago a través de Flow.</p>
 
-          <p className="flex items-center justify-center gap-1.5 text-sm text-ink-soft">
-            <Shield size={14} className="text-success" />
-            Pago a través de Flow
-          </p>
-        </div>
-      </section>
-
-      {/* Plans Grid */}
-      <section className="pb-16 sm:pb-24 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="plan-grid">
+          <ul className="directory directory--plans">
             {PLANS.map((plan) => (
-              <PlanCard
-                key={plan.id}
-                plan={plan}
-                onSelect={handleSelectPlan}
-              />
+              <li key={plan.id}>
+                <h2>{plan.name}</h2>
+                <p>{plan.description}</p>
+                <button type="button" onClick={() => handleSelectPlan(plan)} className="site-btn site-btn--plain">
+                  Solicitar cotización
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
+        </section>
 
-          <div className="mt-10 max-w-3xl mx-auto">
-            <h2 className="text-xl font-bold text-ink mb-4 text-center">Todos los planes incluyen</h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
+        <section className="site-block">
+          <div className="site-wrap">
+            <h2>Todos los planes incluyen</h2>
+            <ul className="included">
               {INCLUDED_FEATURES.map((feature) => (
-                <li key={feature} className="plan-card-feature">
-                  <CheckCircle size={16} className="plan-card-check" />
-                  <span>{feature}</span>
-                </li>
+                <li key={feature}>{feature}</li>
               ))}
             </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Info Section */}
-      <section className="py-16 sm:py-20 px-4 sm:px-6 bg-surface">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold text-ink mb-4">¿Cómo funciona?</h2>
-          <p className="text-ink-soft mb-10">Tres simples pasos para obtener tu cotización personalizada.</p>
+        <section className="site-block">
+          <div className="site-wrap">
+            <h2>¿Cómo funciona?</h2>
+            <ol className="route">
+              {PASOS.map(([titulo, detalle]) => (
+                <li key={titulo}>
+                  <h3>{titulo}</h3>
+                  <p>{detalle}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      </main>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            <div className="flex flex-col items-center text-center p-4">
-              <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-on-primary text-lg font-bold mb-3 shadow-lg">
-                1
-              </div>
-              <h3 className="font-semibold text-ink mb-1">Elige tu plan</h3>
-              <p className="text-ink-soft text-sm">Selecciona el plan que mejor se adapte al volumen documental de tu institución.</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-4">
-              <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-on-primary text-lg font-bold mb-3 shadow-lg">
-                2
-              </div>
-              <h3 className="font-semibold text-ink mb-1">Pago simbólico</h3>
-              <p className="text-ink-soft text-sm">Realiza un pago de $1.000 CLP para habilitar tu solicitud formal de cotización.</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-4">
-              <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-on-primary text-lg font-bold mb-3 shadow-lg">
-                3
-              </div>
-              <h3 className="font-semibold text-ink mb-1">Te contactamos</h3>
-              <p className="text-ink-soft text-sm">Nuestro equipo te enviará una cotización personalizada y resolverá tus dudas.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-line py-8 sm:py-12 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <Logo />
-          </div>
-          <p className="text-ink-soft text-sm text-center">
-            © 2026 MARC-IA — Proyecto Taller de Ingeniería de Software · Pontificia Universidad Católica de Valparaíso
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <Link to="/" className="text-ink-soft hover:text-ink text-sm transition-colors">Inicio</Link>
-            <Link to="/cotizacion" className="text-ink-soft hover:text-ink text-sm transition-colors">Cotización</Link>
-            <PrivacyLinks />
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       {/* Modal */}
       <ContactModal
