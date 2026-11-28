@@ -12,7 +12,9 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
-      '/assets': {
+      // Solo las imágenes que sirve el backend. Un proxy sobre todo '/assets'
+      // intercepta también el JS y CSS del build y rompe `npm run preview`.
+      '/assets/building-images': {
         target: 'http://localhost:8000',
         changeOrigin: true,
       }
