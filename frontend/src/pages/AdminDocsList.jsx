@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -13,29 +13,30 @@ export default function AdminDocsList({ token, onView, onEdit }) {
   const [uploading, setUploading] = useState(false);
   const [deletingPath, setDeletingPath] = useState(null);
 
-  const fetchDocs = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`${API_BASE}/api/admin/documents`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || 'Error al cargar documentos');
-      }
-      const data = await res.json();
-      setDocs(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchDocs = useCallback(() => (
+    fetch(`${API_BASE}/api/admin/documents`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.detail || 'Error al cargar documentos');
+        }
+        setDocs(await res.json());
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  ), [token]);
 
   useEffect(() => {
     fetchDocs();
-  }, []);
+  }, [fetchDocs]);
+
+  const recargar = () => {
+    setLoading(true);
+    setError(null);
+    fetchDocs();
+  };
 
   const handleUpload = async (e) => {
     const file = e.target.files[0];
@@ -65,7 +66,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
 
       alert('Documento subido exitosamente');
       e.target.value = '';
-      fetchDocs();
+      recargar();
     } catch (err) {
       alert(err.message);
     } finally {
@@ -90,7 +91,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
         throw new Error(data.detail || 'Error al eliminar documento');
       }
 
-      fetchDocs();
+      recargar();
     } catch (err) {
       alert(err.message);
     } finally {
@@ -147,7 +148,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
       {error && !loading && (
         <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm mb-4">
           {error}
-          <button onClick={fetchDocs} className="ml-3 underline hover:no-underline">Reintentar</button>
+          <button onClick={recargar} className="ml-3 underline hover:no-underline">Reintentar</button>
         </div>
       )}
 

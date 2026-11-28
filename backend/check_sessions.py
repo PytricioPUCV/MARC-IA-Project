@@ -1,3 +1,12 @@
+"""
+Verificación manual del flujo de sesiones de chat (NO es un test de pytest).
+
+Requiere PostgreSQL levantado y un backend/.env real. Ejecutar desde backend/:
+    python check_sessions.py
+
+Los tests automáticos, sin servicios externos, están en backend/tests/.
+"""
+
 import asyncio
 import os
 import uuid

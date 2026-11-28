@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Brain, X, ArrowRight, Building2, Server, Database,
   CheckCircle, Shield, Zap, Users, ChevronRight,
@@ -303,7 +303,6 @@ function PlanCard({ plan, onSelect }) {
 export default function CotizacionPage() {
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const navigate = useNavigate();
 
   const handleSelectPlan = (plan) => {
     setSelectedPlan(plan);
