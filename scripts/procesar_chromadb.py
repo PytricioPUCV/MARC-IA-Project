@@ -20,6 +20,15 @@ except ImportError:
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DEFAULT_DB_PATH = os.path.join(_PROJECT_ROOT, "chroma_db_v2")
 
+# Línea con el correo de quien validó un reporte. Se queda fuera del índice, y por
+# lo tanto de lo que se envía a la IA, también en reportes creados antes.
+_LINEA_VALIDADOR = re.compile(r"(?im)^[ \t>*_-]*Validado por[ \t*_]*:.*(?:\n|$)")
+
+
+def quitar_datos_del_validador(texto: str) -> str:
+    return _LINEA_VALIDADOR.sub("", texto)
+
+
 class ProcesadorChromaDB:
     def __init__(self, ruta_persistencia: str = None):
         """Inicializar ChromaDB con embeddings locales"""
@@ -71,7 +80,7 @@ class ProcesadorChromaDB:
 
     def agregar_documento(self, titulo: str, contenido: str):
         """Agrega documento a ChromaDB"""
-        fragmentos = self.dividir_texto(contenido)
+        fragmentos = self.dividir_texto(quitar_datos_del_validador(contenido))
 
         for i, fragmento in enumerate(fragmentos):
             # Enriquecer el fragmento con el titulo para mantener el contexto en la busqueda

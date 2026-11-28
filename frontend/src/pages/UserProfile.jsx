@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, User, Mail, Shield, Accessibility,
+  ArrowLeft, Eye, User, Mail, Shield, Accessibility,
   LogOut, Trash2, AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
@@ -39,9 +39,9 @@ function DeleteModal({ open, onClose, onConfirm, loading }) {
         </h3>
 
         <p className="profile-modal-body">
-          Esta acción <strong>no se puede deshacer</strong>. Se borrará
-          permanentemente tu historial de conversaciones y preferencias en
-          MARC-IA.
+          Esta acción <strong>no se puede deshacer</strong>. Se borrarán permanentemente tus conversaciones, preferencias, consultas
+          registradas, calificaciones y sugerencias. Las sugerencias ya aprobadas
+          permanecen sin tu correo.
         </p>
 
         <div className="profile-modal-note">
@@ -213,6 +213,10 @@ export default function UserProfile() {
               <Shield size={13} />
               <span>Información gestionada por tu cuenta Google institucional</span>
             </div>
+            <div className="profile-readonly-note">
+              <Eye size={13} />
+              <span>Los administradores de MARC-IA pueden ver tus consultas, calificaciones y sugerencias junto a tu correo.</span>
+            </div>
           </section>
 
           {/* ── Section: Preferences ── */}
@@ -274,8 +278,8 @@ export default function UserProfile() {
                 <div>
                   <p className="profile-danger-label">Eliminar cuenta</p>
                   <p className="profile-danger-desc">
-                    Se borrarán permanentemente tus datos e historial de MARC-IA.
-                    Tu cuenta de Google no se verá afectada.
+                    Se borrarán permanentemente tu cuenta y tus datos en MARC-IA. Las sugerencias
+                    ya aprobadas permanecen sin tu correo. Tu cuenta de Google no se verá afectada.
                   </p>
                 </div>
                 <button

@@ -49,6 +49,7 @@ if path_default:
 
 # ── Importar DB y modelos después de load_dotenv ──
 from database import get_db, init_db  # noqa: E402
+from account_service import eliminar_cuenta  # noqa: E402
 from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest, InstitutionNotification, UserNotificationStatus  # noqa: E402
 from suggestion_schemas import SuggestionCreate, SuggestionResponse, SuggestionUpdateStatus
 from quotation_schemas import EstadoCotizacion, QuotationCreateRequest
@@ -352,9 +353,9 @@ async def delete_account(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Eliminación física (hard delete) del usuario y sus datos en MARC-IA."""
+    """Elimina la cuenta y los datos asociados a su correo (ver account_service)."""
     try:
-        await db.delete(current_user)
+        await eliminar_cuenta(db, current_user)
         await db.commit()
     except SQLAlchemyError as exc:
         logger.error("Error al eliminar cuenta: %s", exc)
@@ -668,7 +669,6 @@ Estado del reporte: Aprobado
 Tipo de información: Reporte de infraestructura validado por administrador
 Fecha de creación del reporte: {suggestion.created_at.strftime('%Y-%m-%d %H:%M') if suggestion.created_at else 'Desconocida'}
 Fecha de validación: {now.strftime('%Y-%m-%d %H:%M')}
-Validado por: {admin_user.email}
 
 ## Descripción validada
 
