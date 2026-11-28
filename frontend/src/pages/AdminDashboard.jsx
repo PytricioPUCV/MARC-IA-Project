@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import { useState, useCallback } from 'react';
+import { useAuth } from '../contexts/useAuth';
 import AdminDocsList from './AdminDocsList';
 import AdminDocView from './AdminDocView';
 import AdminDocEdit from './AdminDocEdit';

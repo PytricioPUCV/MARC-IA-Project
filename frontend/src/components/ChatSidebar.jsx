@@ -1,4 +1,4 @@
-import { Plus, MessageSquare, Trash2, Loader2, ChevronLeft, ChevronRight, Lightbulb } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, Loader2, ChevronLeft, Lightbulb } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function ChatSidebar({

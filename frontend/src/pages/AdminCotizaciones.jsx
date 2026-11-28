@@ -63,31 +63,38 @@ export default function AdminCotizaciones({ token }) {
 
   const limit = 15;
 
-  const fetchCotizaciones = useCallback(async () => {
-    setLoading(true);
-    try {
-      let url = `${API_BASE}/api/admin/cotizaciones?page=${page}&limit=${limit}`;
-      if (filter) url += `&status_filter=${filter}`;
+  const fetchCotizaciones = useCallback(() => {
+    let url = `${API_BASE}/api/admin/cotizaciones?page=${page}&limit=${limit}`;
+    if (filter) url += `&status_filter=${filter}`;
 
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+    return fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Error al cargar cotizaciones');
 
-      if (!res.ok) throw new Error('Error al cargar cotizaciones');
-
-      const data = await res.json();
-      setItems(data.items || []);
-      setTotal(data.total || 0);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+        const data = await res.json();
+        setItems(data.items || []);
+        setTotal(data.total || 0);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
   }, [token, page, filter]);
 
   useEffect(() => {
     fetchCotizaciones();
   }, [fetchCotizaciones]);
+
+  const recargar = () => {
+    setLoading(true);
+    return fetchCotizaciones();
+  };
+
+  const cambiarPagina = (nuevaPagina) => {
+    if (nuevaPagina === page) return;
+    setLoading(true);
+    setPage(nuevaPagina);
+  };
 
   const handleContactar = async (id) => {
     setContactingId(id);
@@ -97,7 +104,7 @@ export default function AdminCotizaciones({ token }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error('Error al actualizar');
-      await fetchCotizaciones();
+      await recargar();
     } catch (err) {
       console.error(err);
     } finally {
@@ -118,7 +125,7 @@ export default function AdminCotizaciones({ token }) {
         body: JSON.stringify({ status: newStatus })
       });
       if (!res.ok) throw new Error('Error al actualizar estado');
-      await fetchCotizaciones();
+      await recargar();
     } catch (err) {
       console.error(err);
     } finally {
@@ -135,7 +142,7 @@ export default function AdminCotizaciones({ token }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error('Error al eliminar');
-      await fetchCotizaciones();
+      await recargar();
     } catch (err) {
       console.error(err);
     } finally {
@@ -170,7 +177,7 @@ export default function AdminCotizaciones({ token }) {
           <div className="relative">
             <select
               value={filter}
-              onChange={(e) => { setFilter(e.target.value); setPage(1); }}
+              onChange={(e) => { setLoading(true); setFilter(e.target.value); setPage(1); }}
               className="appearance-none pl-3 pr-8 py-2 rounded-xl bg-marc-surface border border-marc-border text-sm text-marc-text-muted focus:text-white focus:border-marc-primary/50 outline-none transition-all cursor-pointer"
             >
               <option value="">Todos los estados</option>
@@ -337,7 +344,7 @@ export default function AdminCotizaciones({ token }) {
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 pt-4">
               <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
+                onClick={() => cambiarPagina(Math.max(1, page - 1))}
                 disabled={page === 1}
                 className="px-3 py-1.5 rounded-lg border border-marc-border text-sm text-marc-text-muted hover:text-white hover:border-marc-primary/40 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all"
               >
@@ -347,7 +354,7 @@ export default function AdminCotizaciones({ token }) {
                 {page} / {totalPages}
               </span>
               <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                onClick={() => cambiarPagina(Math.min(totalPages, page + 1))}
                 disabled={page === totalPages}
                 className="px-3 py-1.5 rounded-lg border border-marc-border text-sm text-marc-text-muted hover:text-white hover:border-marc-primary/40 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all"
               >

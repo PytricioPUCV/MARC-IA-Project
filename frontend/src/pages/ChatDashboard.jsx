@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -6,7 +6,7 @@ import {
   MessageSquare, Loader2, AlertCircle, Info,
   ThumbsUp, ThumbsDown, Menu, Home, MapPin
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import ChatSidebar from '../components/ChatSidebar';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -486,35 +486,33 @@ export default function ChatDashboard() {
   
   const [sessions, setSessions] = useState([]);
   const [currentSessionId, setCurrentSessionId] = useState(null);
-  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [loadingSessions, setLoadingSessions] = useState(Boolean(token));
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Track which building images have been shown in the current visual session
   const [shownBuildingImages, setShownBuildingImages] = useState({});
 
 
-  const fetchSessions = async () => {
-    try {
-      setLoadingSessions(true);
-      const res = await fetch(`${API_BASE}/api/sessions`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSessions(data);
-      }
-    } catch {
-      // silenciar error de sesiones
-    } finally {
-      setLoadingSessions(false);
-    }
-  };
+  const fetchSessions = useCallback(() => (
+    fetch(`${API_BASE}/api/sessions`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          setSessions(await res.json());
+        }
+      })
+      .catch(() => {
+        // silenciar error de sesiones
+      })
+      .finally(() => setLoadingSessions(false))
+  ), [token]);
 
   useEffect(() => {
     if (token) {
       fetchSessions();
     }
-  }, [token]);
+  }, [token, fetchSessions]);
 
   const loadMessages = async (sessionId) => {
     try {
@@ -597,6 +595,7 @@ export default function ChatDashboard() {
 
       if (data.session_id && data.session_id !== currentSessionId) {
         setCurrentSessionId(data.session_id);
+        setLoadingSessions(true);
         fetchSessions();
       }
 

@@ -6,7 +6,7 @@ import {
   CheckCircle, LogIn, LogOut, AlertTriangle
 } from 'lucide-react';
 import { useGoogleLogin } from '@react-oauth/google';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 
 /* ─── Google Icon SVG ─── */
 function GoogleIcon() {
@@ -124,7 +124,7 @@ function LoginModal({ isOpen, onClose }) {
         setIsLoading(false);
         onClose();
         navigate('/chat', { replace: true });
-      } catch (err) {
+      } catch {
         setError('Error de conexión con el servidor');
         setIsLoading(false);
       }
@@ -138,13 +138,17 @@ function LoginModal({ isOpen, onClose }) {
     },
   });
 
-  useEffect(() => {
+  // Reinicia el formulario cada vez que el modal pasa a estar abierto
+  // (ajuste de estado durante el render, sin efecto adicional).
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
     if (isOpen) {
       setError(null);
       setIsLoading(false);
       setTermsAccepted(false);
     }
-  }, [isOpen]);
+  }
 
   if (!isOpen) return null;
 

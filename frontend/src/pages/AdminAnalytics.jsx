@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -16,35 +16,36 @@ export default function AdminAnalytics({ token }) {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('overview'); // overview | failed | feedback | logs
 
-  const headers = { Authorization: `Bearer ${token}` };
+  const fetchAll = useCallback(() => {
+    const headers = { Authorization: `Bearer ${token}` };
 
-  const fetchAll = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [summaryRes, failedRes, feedbackRes, logsRes] = await Promise.all([
-        fetch(`${API_BASE}/api/admin/analytics/summary`, { headers }),
-        fetch(`${API_BASE}/api/admin/analytics/failed-queries?limit=20`, { headers }),
-        fetch(`${API_BASE}/api/admin/analytics/feedback?limit=20`, { headers }),
-        fetch(`${API_BASE}/api/admin/analytics/chat-logs?limit=20`, { headers }),
-      ]);
+    return Promise.all([
+      fetch(`${API_BASE}/api/admin/analytics/summary`, { headers }),
+      fetch(`${API_BASE}/api/admin/analytics/failed-queries?limit=20`, { headers }),
+      fetch(`${API_BASE}/api/admin/analytics/feedback?limit=20`, { headers }),
+      fetch(`${API_BASE}/api/admin/analytics/chat-logs?limit=20`, { headers }),
+    ])
+      .then(async ([summaryRes, failedRes, feedbackRes, logsRes]) => {
+        if (!summaryRes.ok) throw new Error('Error cargando resumen');
 
-      if (!summaryRes.ok) throw new Error('Error cargando resumen');
-
-      setSummary(await summaryRes.json());
-      setFailedQueries(await failedRes.json());
-      setFeedbackList(await feedbackRes.json());
-      setChatLogs(await logsRes.json());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+        setSummary(await summaryRes.json());
+        setFailedQueries(await failedRes.json());
+        setFeedbackList(await feedbackRes.json());
+        setChatLogs(await logsRes.json());
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [token]);
 
   useEffect(() => {
     fetchAll();
-  }, []);
+  }, [fetchAll]);
+
+  const reintentar = () => {
+    setLoading(true);
+    setError(null);
+    fetchAll();
+  };
 
   if (loading) {
     return (
@@ -59,7 +60,7 @@ export default function AdminAnalytics({ token }) {
     return (
       <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
         {error}
-        <button onClick={fetchAll} className="ml-3 underline hover:no-underline cursor-pointer">Reintentar</button>
+        <button onClick={reintentar} className="ml-3 underline hover:no-underline cursor-pointer">Reintentar</button>
       </div>
     );
   }

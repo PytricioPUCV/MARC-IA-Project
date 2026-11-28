@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Loader2, CheckCircle, Clock } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -11,24 +11,21 @@ export default function AdminSuggestions({ token }) {
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
 
+  const fetchSuggestions = useCallback(() => (
+    fetch(`${API_BASE}/api/admin/suggestions/pending`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Error al cargar sugerencias');
+        setSuggestions(await res.json());
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  ), [token]);
+
   useEffect(() => {
     fetchSuggestions();
-  }, [token]);
-
-  const fetchSuggestions = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/admin/suggestions/pending`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Error al cargar sugerencias');
-      const data = await res.json();
-      setSuggestions(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [fetchSuggestions]);
 
   const handleApprove = async (id) => {
     if (!window.confirm('¿Confirmas que deseas aprobar esta sugerencia y sincronizarla con la base de conocimiento?')) return;

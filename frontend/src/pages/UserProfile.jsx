@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Brain, User, Mail, Shield, Accessibility,
-  LogOut, Trash2, AlertTriangle, X,
+  LogOut, Trash2, AlertTriangle,
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
