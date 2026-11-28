@@ -51,7 +51,7 @@ if path_default:
 from database import get_db, init_db  # noqa: E402
 from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest, InstitutionNotification, UserNotificationStatus  # noqa: E402
 from suggestion_schemas import SuggestionCreate, SuggestionResponse, SuggestionUpdateStatus
-from quotation_schemas import QuotationCreateRequest
+from quotation_schemas import EstadoCotizacion, QuotationCreateRequest
 
 logger = logging.getLogger("marc-ia")
 
@@ -1533,7 +1533,7 @@ async def admin_contactar_cotizacion(
 
 
 class CotizacionStatusUpdate(BaseModel):
-    status: str
+    status: EstadoCotizacion
 
 
 @app.patch(

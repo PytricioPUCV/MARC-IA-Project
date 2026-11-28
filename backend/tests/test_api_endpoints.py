@@ -413,16 +413,27 @@ def test_callbacks_de_flow_exigen_token(client, ruta):
     assert client.post(ruta, data={}).status_code == 422
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: el admin puede guardar cualquier texto como estado de cotización",
-)
-def test_estado_de_cotizacion_arbitrario_es_rechazado(client, como_admin, db):
-    db.queue(
-        QuotationRequest(id=uuid.uuid4(), plan_name="alto", request_status="pagada")
-    )
+@pytest.mark.parametrize("estado", ["cualquier-cosa", "", "Pagada"])
+def test_estado_de_cotizacion_arbitrario_es_rechazado(
+    client, como_admin, db, estado
+):
     respuesta = client.patch(
         f"/api/admin/cotizaciones/{uuid.uuid4()}/estado",
-        json={"status": "cualquier-cosa"},
+        json={"status": estado},
     )
     assert respuesta.status_code == 422
+    assert db.commits == 0
+
+
+@pytest.mark.parametrize(
+    "estado", ["pendiente", "pagada", "contactada", "cancelada"]
+)
+def test_estado_de_cotizacion_valido_se_guarda(client, como_admin, db, estado):
+    cotizacion = QuotationRequest(id=uuid.uuid4(), plan_name="alto")
+    db.queue(cotizacion)
+    respuesta = client.patch(
+        f"/api/admin/cotizaciones/{cotizacion.id}/estado",
+        json={"status": estado},
+    )
+    assert respuesta.status_code == 200
+    assert cotizacion.request_status == estado
