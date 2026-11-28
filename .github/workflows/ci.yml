@@ -42,7 +42,7 @@ jobs:
         run: pytest
 
   frontend:
-    name: Frontend (lint y build)
+    name: Frontend (lint, tests y build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,6 +61,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Tests
+        run: npm test
 
       - name: Build
         run: npm run build

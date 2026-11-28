@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -20,10 +21,10 @@ export default function AdminAnalytics({ token }) {
     const headers = { Authorization: `Bearer ${token}` };
 
     return Promise.all([
-      fetch(`${API_BASE}/api/admin/analytics/summary`, { headers }),
-      fetch(`${API_BASE}/api/admin/analytics/failed-queries?limit=20`, { headers }),
-      fetch(`${API_BASE}/api/admin/analytics/feedback?limit=20`, { headers }),
-      fetch(`${API_BASE}/api/admin/analytics/chat-logs?limit=20`, { headers }),
+      apiFetch(`${API_BASE}/api/admin/analytics/summary`, { headers }),
+      apiFetch(`${API_BASE}/api/admin/analytics/failed-queries?limit=20`, { headers }),
+      apiFetch(`${API_BASE}/api/admin/analytics/feedback?limit=20`, { headers }),
+      apiFetch(`${API_BASE}/api/admin/analytics/chat-logs?limit=20`, { headers }),
     ])
       .then(async ([summaryRes, failedRes, feedbackRes, logsRes]) => {
         if (!summaryRes.ok) throw new Error('Error cargando resumen');

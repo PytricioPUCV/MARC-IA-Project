@@ -4,6 +4,7 @@ import {
   XCircle, AlertTriangle, ChevronDown, Loader2,
   Server, Database, Search, Trash2, Edit2
 } from 'lucide-react';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -67,7 +68,7 @@ export default function AdminCotizaciones({ token }) {
     let url = `${API_BASE}/api/admin/cotizaciones?page=${page}&limit=${limit}`;
     if (filter) url += `&status_filter=${filter}`;
 
-    return fetch(url, {
+    return apiFetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(async (res) => {
@@ -99,7 +100,7 @@ export default function AdminCotizaciones({ token }) {
   const handleContactar = async (id) => {
     setContactingId(id);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/cotizaciones/${id}/contactar`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/cotizaciones/${id}/contactar`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -116,7 +117,7 @@ export default function AdminCotizaciones({ token }) {
     if (!confirm(`¿Estás seguro de cambiar el estado a ${newStatus}?`)) return;
     setUpdatingId(id);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/cotizaciones/${id}/estado`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/cotizaciones/${id}/estado`, {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',
@@ -137,7 +138,7 @@ export default function AdminCotizaciones({ token }) {
     if (!confirm('¿Estás seguro de que deseas eliminar esta cotización de forma permanente? Esta acción no se puede deshacer.')) return;
     setDeletingId(id);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/cotizaciones/${id}`, {
+      const res = await apiFetch(`${API_BASE}/api/admin/cotizaciones/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

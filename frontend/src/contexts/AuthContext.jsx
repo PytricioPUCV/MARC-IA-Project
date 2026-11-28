@@ -1,13 +1,32 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AuthContext } from './useAuth';
+import {
+  ACCESSIBILITY_KEY, SESSION_REJECTED_EVENT, TOKEN_KEY, USER_KEY,
+  apiFetch, isTokenExpired, tokenExpiresAt,
+} from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-/** Recupera la sesión persistida; solo es válida si están el token y el usuario. */
+// Mayor espera que admite setTimeout (unos 24 días).
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+function borrarSesionGuardada() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(ACCESSIBILITY_KEY);
+}
+
+/**
+ * Recupera la sesión persistida. Solo es válida si están el token y el usuario
+ * y el token no ha vencido; en otro caso se borra.
+ */
 function leerSesionGuardada() {
-  const token = localStorage.getItem('marc-ia-token');
-  const user = localStorage.getItem('marc-ia-user');
-  if (token && user) return { token, user: JSON.parse(user) };
+  const token = localStorage.getItem(TOKEN_KEY);
+  const user = localStorage.getItem(USER_KEY);
+  if (token && user && !isTokenExpired(token)) {
+    return { token, user: JSON.parse(user) };
+  }
+  if (token || user) borrarSesionGuardada();
   return { token: null, user: null };
 }
 
@@ -21,33 +40,54 @@ export function AuthProvider({ children }) {
   const login = (userData, authToken) => {
     setUser(userData);
     setToken(authToken);
-    localStorage.setItem('marc-ia-token', authToken);
-    localStorage.setItem('marc-ia-user', JSON.stringify(userData));
+    localStorage.setItem(TOKEN_KEY, authToken);
+    localStorage.setItem(USER_KEY, JSON.stringify(userData));
   };
 
   /** Actualiza campos parciales del user en memoria y localStorage. */
   const updateUser = (partial) => {
     setUser((prev) => {
       const next = { ...prev, ...partial };
-      localStorage.setItem('marc-ia-user', JSON.stringify(next));
+      localStorage.setItem(USER_KEY, JSON.stringify(next));
       return next;
     });
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem('marc-ia-token');
-    localStorage.removeItem('marc-ia-user');
-    localStorage.removeItem('marc-ia-accessibility');
-  };
+    borrarSesionGuardada();
+  }, []);
+
+  // Cierra la sesión si el backend rechaza el token o cuando este vence.
+  // Las rutas protegidas redirigen al inicio al quedar sin usuario.
+  useEffect(() => {
+    if (!token) return undefined;
+
+    // Una respuesta atrasada de un token anterior no cierra la sesión actual.
+    const alRechazar = (event) => {
+      if (event.detail === token) logout();
+    };
+    window.addEventListener(SESSION_REJECTED_EVENT, alRechazar);
+
+    const expiraEn = tokenExpiresAt(token);
+    const espera = expiraEn === null ? null : Math.max(expiraEn - Date.now(), 0);
+    const temporizador = espera !== null && espera <= MAX_TIMEOUT_MS
+      ? setTimeout(logout, espera)
+      : undefined;
+
+    return () => {
+      window.removeEventListener(SESSION_REJECTED_EVENT, alRechazar);
+      clearTimeout(temporizador);
+    };
+  }, [token, logout]);
 
   /**
    * Elimina la cuenta del usuario en el backend (hard delete)
    * y limpia toda la sesión local.
    */
   const deleteAccount = async () => {
-    const res = await fetch(`${API_BASE}/api/user/account`, {
+    const res = await apiFetch(`${API_BASE}/api/user/account`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
