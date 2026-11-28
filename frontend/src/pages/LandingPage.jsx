@@ -174,9 +174,7 @@ function LoginModal({ isOpen, onClose }) {
         </button>
 
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-md bg-surface mb-4">
-            <Logo compact />
-          </div>
+          <Logo compact className="h-16 w-16 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-ink">Bienvenido a MARC-IA</h2>
           <p className="text-ink-soft mt-2 text-sm">Accede con tu cuenta institucional Google de la PUCV</p>
         </div>
@@ -273,7 +271,7 @@ function Navbar({ onLogin }) {
     <nav className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${scrolled ? 'bg-canvas backdrop-blur-xl shadow-lg border-b border-line' : 'bg-transparent'}`}>
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <a href="#inicio" className="flex items-center gap-3 group">
-          <Logo />
+          <Logo responsive />
         </a>
 
         {/* Desktop links */}
@@ -432,9 +430,7 @@ export default function LandingPage() {
           <div className="mt-10 sm:mt-16 relative mx-auto max-w-lg">
             <div className="rounded-2xl bg-raised border border-line p-4 sm:p-6 shadow-2xl">
               <div className="flex items-center gap-3 mb-4 pb-4 border-b border-line">
-                <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-                  <MessageSquare size={18} className="text-on-primary" />
-                </div>
+                <Logo compact className="h-10 w-10" />
                 <div>
                   <p className="text-sm font-semibold text-ink">MARC-IA</p>
                   <p className="text-xs text-success flex items-center gap-1">

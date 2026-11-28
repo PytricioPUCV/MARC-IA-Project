@@ -1,17 +1,47 @@
-/**
- * Marca de MARC-IA, en un solo lugar.
- *
- * Es un texto provisional: aquí se conectará la placa en SVG cuando se elija
- * la variante. `compact` es la versión para espacios pequeños y el avatar.
- */
-export default function Logo({ compact = false, className = '' }) {
+import { useId } from 'react';
+import { COMPACT, FULL } from './logoShapes';
+
+/** Placa azul marino con la línea dorada, como las señales de los edificios. */
+function Plate({ shape, className }) {
+  const clip = useId();
+  const { width, height, lineY, lineHeight, d } = shape;
+
   return (
-    <span
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label="MARC-IA"
-      className={`font-display font-bold leading-none text-ink ${compact ? 'text-lg' : 'text-2xl'} ${className}`}
+      className={className}
     >
-      {compact ? 'M' : 'MARC-IA'}
-    </span>
+      <clipPath id={clip}>
+        <rect width={width} height={height} rx="4" />
+      </clipPath>
+      <g clipPath={`url(#${clip})`}>
+        <rect width={width} height={height} fill="var(--c-plate)" />
+        <rect y={lineY} width={width} height={lineHeight} fill="var(--c-gold)" />
+        <path d={d} fill="var(--c-on-plate)" />
+      </g>
+    </svg>
   );
+}
+
+/**
+ * Logo de MARC-IA.
+ * - Por defecto: la placa completa.
+ * - `compact`: la placa con "M" (avatar del asistente y espacios pequeños).
+ * - `responsive`: compacta en móvil y completa desde 640 px.
+ */
+export default function Logo({ compact = false, responsive = false, className = '' }) {
+  if (responsive) {
+    return (
+      <>
+        <Plate shape={COMPACT} className={`h-9 w-9 shrink-0 sm:hidden ${className}`} />
+        <Plate shape={FULL} className={`hidden h-9 w-auto shrink-0 sm:block ${className}`} />
+      </>
+    );
+  }
+  if (compact) {
+    return <Plate shape={COMPACT} className={`shrink-0 ${className || 'h-9 w-9'}`} />;
+  }
+  return <Plate shape={FULL} className={`shrink-0 ${className || 'h-9 w-auto'}`} />;
 }

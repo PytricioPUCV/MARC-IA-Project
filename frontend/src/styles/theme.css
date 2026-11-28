@@ -15,6 +15,8 @@
   --c-on-primary: #ffffff;
   --c-link: #2a568f;         /* azul PUCV para enlaces e íconos */
   --c-gold: #c9a84c;         /* acento decorativo, nunca texto sobre claro */
+  --c-plate: #1b2a4a;        /* placa del logo y de los edificios */
+  --c-on-plate: #ffffff;
   --c-success: #11643f;
   --c-success-soft: #e3f4ea;
   --c-warning: #5c470b;
@@ -42,6 +44,7 @@
   --c-on-primary: #14213d;
   --c-link: #a8c9f8;
   --c-gold: #e8c95a;
+  --c-plate: #22365f;
   --c-success: #86dbad;
   --c-success-soft: #123a2c;
   --c-warning: #f6e0a0;

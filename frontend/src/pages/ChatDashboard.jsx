@@ -34,8 +34,7 @@ function ChatHeader({ onMenuClick }) {
         >
           <Menu size={24} />
         </button>
-        <Logo compact className="sm:hidden" />
-        <Logo className="hidden sm:inline" />
+        <Logo responsive />
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
@@ -243,12 +242,12 @@ function ChatMessage({ mensaje, questionText, token, sessionId }) {
       <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
         esUsuario
           ? 'bg-primary'
-          : 'bg-link/10 border border-link/40'
+          : ''
       }`}>
         {esUsuario ? (
           <MessageSquare size={14} className="text-on-primary" />
         ) : (
-          <Logo compact />
+          <Logo compact className="h-8 w-8" />
         )}
       </div>
 
@@ -349,9 +348,7 @@ function ChatMessages({ mensajes, cargando, onSuggestionClick, token, sessionId 
 
       {cargando && (
         <div className="flex gap-3 animate-[slide-up_0.3s_ease-out]">
-          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-link/10 border border-link/40 flex items-center justify-center">
-            <Logo compact />
-          </div>
+          <Logo compact className="flex-shrink-0 h-8 w-8" />
           <div className="bg-surface border border-line rounded-2xl px-4 py-3">
             <Loader2 size={18} className="text-link animate-spin" />
           </div>

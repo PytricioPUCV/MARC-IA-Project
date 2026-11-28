@@ -173,7 +173,7 @@ export default function UserProfile() {
         </button>
 
         <div className="profile-brand">
-          <Logo />
+          <Logo responsive />
         </div>
 
         {/* spacer for centering */}
