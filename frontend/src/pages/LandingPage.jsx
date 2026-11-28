@@ -53,7 +53,7 @@ function PrivacyModal({ isOpen, onClose }) {
               <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
               1. Datos Recopilados
             </h3>
-            <p>Al iniciar sesión en MARC-IA mediante Google OAuth, recopilamos tu nombre completo, correo institucional (@mail.pucv.cl) y foto de perfil. Durante el uso de la aplicación, almacenamos las consultas realizadas al asistente y configuraciones de perfil, como la preferencia de movilidad reducida.</p>
+            <p>Al iniciar sesión en MARC-IA mediante Google OAuth, recopilamos tu nombre completo, correo institucional (@mail.pucv.cl) y foto de perfil. Durante el uso de la aplicación, almacenamos las consultas realizadas al asistente, las calificaciones y sugerencias que envías y configuraciones de perfil, como la preferencia de movilidad reducida.</p>
           </div>
 
           <div>
@@ -65,7 +65,7 @@ function PrivacyModal({ isOpen, onClose }) {
             <ul className="list-disc pl-5 mt-2 space-y-1">
               <li>Entregar respuestas personalizadas mediante el motor de IA.</li>
               <li>Adaptar las indicaciones de infraestructura y rutas según tus preferencias de accesibilidad.</li>
-              <li>Mejorar la calidad del servicio a través de analíticas de uso (de forma anonimizada cuando corresponda).</li>
+              <li>Mejorar la calidad del servicio mediante analíticas de uso. No son anónimas: los administradores pueden ver tus consultas, calificaciones y sugerencias junto a tu correo.</li>
               <li>Garantizar el acceso exclusivo a la comunidad universitaria.</li>
             </ul>
           </div>
@@ -73,17 +73,31 @@ function PrivacyModal({ isOpen, onClose }) {
           <div>
             <h3 className="text-ink font-semibold text-base mb-2 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
-              3. Derechos ARCOP
+              3. Procesamiento con un proveedor externo de IA
             </h3>
-            <p>Como titular de los datos, tienes derecho a solicitar el <strong>Acceso, Rectificación, Cancelación, Oposición y Portabilidad</strong>. Puedes gestionar la eliminación definitiva de tu cuenta y todos los registros de chat en cualquier momento desde la configuración de tu perfil o contactando al soporte.</p>
+            <p>Las respuestas del chat se generan con inteligencia artificial de <strong>DeepSeek</strong> (Hangzhou DeepSeek Artificial Intelligence Co., Ltd.), un proveedor externo con sede en China. Para cada consulta, MARC-IA le envía:</p>
+            <ul className="list-disc pl-5 mt-2 space-y-1">
+              <li>el texto de tu pregunta;</li>
+              <li>fragmentos de documentos de la base de conocimiento relacionados con ella, que pueden incluir reportes validados;</li>
+              <li>si tienes activada la preferencia de movilidad reducida, una instrucción para priorizar rutas accesibles, lo que revela esa preferencia al proveedor.</li>
+            </ul>
+            <p className="mt-2">MARC-IA no adjunta tu nombre, correo ni foto a la consulta. Si escribes datos personales en una pregunta, también se envían, así que evita incluirlos. El tratamiento puede ocurrir fuera de Chile y se rige además por las condiciones de DeepSeek y la legislación china.</p>
           </div>
 
           <div>
             <h3 className="text-ink font-semibold text-base mb-2 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
-              4. Consentimiento Explícito
+              4. Derechos ARCOP
             </h3>
-            <p>Al aceptar esta política en la pantalla de inicio de sesión, otorgas tu consentimiento explícito e inequívoco para el tratamiento de tus datos personales y sensibles bajo los fines aquí descritos. MARC-IA no venderá ni compartirá esta información con terceros ajenos a la administración del servicio en la PUCV.</p>
+            <p>Como titular de los datos, tienes derecho a solicitar el <strong>Acceso, Rectificación, Cancelación, Oposición y Portabilidad</strong>. Puedes eliminar tu cuenta en cualquier momento desde tu perfil: se borran tus conversaciones, el registro de tus consultas, tus calificaciones y tus sugerencias. El texto de las sugerencias que un administrador ya aprobó permanece en la base de conocimiento, sin tu nombre ni tu correo. Las solicitudes de cotización se conservan. Para ejercer los demás derechos, contacta al soporte.</p>
+          </div>
+
+          <div>
+            <h3 className="text-ink font-semibold text-base mb-2 flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
+              5. Consentimiento Explícito
+            </h3>
+            <p>Al aceptar esta política en la pantalla de inicio de sesión, otorgas tu consentimiento explícito e inequívoco para el tratamiento de tus datos personales y sensibles bajo los fines aquí descritos, incluido el envío a DeepSeek del punto 3. MARC-IA no vende tu información. La comparte con terceros solo para operar el servicio: Google (inicio de sesión), DeepSeek (respuestas) y Flow (pagos de cotizaciones).</p>
           </div>
         </div>
 
