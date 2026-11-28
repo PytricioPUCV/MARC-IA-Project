@@ -204,10 +204,6 @@ def test_reindexar_falla_si_no_existe_la_carpeta(chroma_falso, monkeypatch, tmp_
         admin_service.reindexar_chromadb()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: el encabezado usa '\\\\n\\\\n' (texto literal) en vez de saltos de línea",
-)
 def test_reindexar_separa_la_categoria_con_saltos_de_linea(chroma_falso):
     admin_service.escribir_documento("Becas/beca.md", "Contenido")
     admin_service.reindexar_chromadb()

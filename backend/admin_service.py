@@ -152,7 +152,7 @@ def reindexar_chromadb():
             if not contenido.strip():
                 continue
             contenido_con_contexto = (
-                f'[Categoria: {categoria}]\\n\\n{contenido}'
+                f'[Categoria: {categoria}]\n\n{contenido}'
                 if categoria else contenido
             )
             procesador.agregar_documento(titulo, contenido_con_contexto)

@@ -480,7 +480,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest
 ```
 
-Los tests no necesitan PostgreSQL, ChromaDB, claves de API ni archivos `.env`: la base de datos y los servicios externos se reemplazan por dobles de prueba. Los casos marcados como `xfail` documentan errores conocidos que aún no se corrigen.
+Los tests no necesitan PostgreSQL, ChromaDB, claves de API ni archivos `.env`: la base de datos y los servicios externos se reemplazan por dobles de prueba.
 
 `backend/check_sessions.py` es una verificación manual aparte, que sí requiere la base de datos y un `.env` configurado.
 
