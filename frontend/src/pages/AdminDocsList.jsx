@@ -167,8 +167,8 @@ export default function AdminDocsList({ token, onView, onEdit }) {
             <thead>
               <tr className="bg-marc-surface-light border-b border-marc-border">
                 <th className="text-left px-4 py-3 font-medium text-marc-text-muted">Nombre</th>
-                <th className="text-left px-4 py-3 font-medium text-marc-text-muted hidden sm:table-cell">Categoria</th>
-                <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Tamano</th>
+                <th className="text-left px-4 py-3 font-medium text-marc-text-muted hidden sm:table-cell">Categoría</th>
+                <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Tamaño</th>
                 <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Modificado</th>
                 <th className="text-right px-4 py-3 font-medium text-marc-text-muted">Acciones</th>
               </tr>

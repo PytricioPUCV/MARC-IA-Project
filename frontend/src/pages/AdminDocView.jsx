@@ -38,7 +38,7 @@ export default function AdminDocView({ doc, token, onBack, onEdit, onDeleted }) 
   }, [doc.path, token]);
 
   const handleDelete = async () => {
-    if (!window.confirm(`Eliminar permanentemente "${doc.filename}"? Esta accion no se puede deshacer.`)) {
+    if (!window.confirm(`Eliminar permanentemente "${doc.filename}"? Esta acción no se puede deshacer.`)) {
       return;
     }
 

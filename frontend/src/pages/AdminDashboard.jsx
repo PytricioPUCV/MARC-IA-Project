@@ -43,7 +43,7 @@ export default function AdminDashboard() {
   }, []);
 
   const handleReindex = async () => {
-    if (!window.confirm('Se re-indexara toda la base de conocimiento en ChromaDB. Esto puede tomar varios segundos. Continuar?')) {
+    if (!window.confirm('Se re-indexará toda la base de conocimiento en ChromaDB. Esto puede tomar varios segundos. ¿Continuar?')) {
       return;
     }
 
@@ -66,7 +66,7 @@ export default function AdminDashboard() {
       const data = await res.json();
       setReindexResult({
         type: 'success',
-        message: `Re-indexacion completada: ${data.documents_count} documentos, ${data.fragments_count} fragmentos`,
+        message: `Re-indexación completada: ${data.documents_count} documentos, ${data.fragments_count} fragmentos`,
       });
     } catch (err) {
       setReindexResult({
