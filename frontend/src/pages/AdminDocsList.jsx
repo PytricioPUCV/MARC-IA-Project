@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '../lib/session';
+import { formatDateTime } from '../lib/format';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -193,7 +194,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
                     {formatSize(doc.size)}
                   </td>
                   <td className="px-4 py-3 text-marc-text-muted text-right hidden md:table-cell text-xs">
-                    {doc.last_modified}
+                    {formatDateTime(doc.last_modified)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1.5">
