@@ -157,3 +157,6 @@ __pycache__/
 # Chroma DB
 chroma_db/
 chroma_db_v2/
+
+# Configuración local de Continue (puede contener API keys)
+.continue/
