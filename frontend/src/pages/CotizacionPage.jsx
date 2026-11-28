@@ -6,6 +6,7 @@ import {
   Sparkles, Mail, Phone, User, Landmark, Loader2
 } from 'lucide-react';
 import Logo from '../components/Logo';
+import PrivacyLinks from '../components/PrivacyLinks';
 import ThemeToggle from '../components/ThemeToggle';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -225,6 +226,13 @@ function ContactModal({ isOpen, onClose, selectedPlan }) {
               </span>
             )}
           </button>
+
+          <p className="text-xs text-ink-soft text-center">
+            Guardamos estos datos para atender tu cotización.{' '}
+            <Link to="/privacidad" target="_blank" className="text-link underline underline-offset-2">
+              Cómo tratamos tus datos
+            </Link>
+          </p>
         </form>
       </div>
     </div>
@@ -390,9 +398,10 @@ export default function CotizacionPage() {
           <p className="text-ink-soft text-sm text-center">
             © 2026 MARC-IA — Proyecto Taller de Ingeniería de Software · Pontificia Universidad Católica de Valparaíso
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <Link to="/" className="text-ink-soft hover:text-ink text-sm transition-colors">Inicio</Link>
             <Link to="/cotizacion" className="text-ink-soft hover:text-ink text-sm transition-colors">Cotización</Link>
+            <PrivacyLinks />
           </div>
         </div>
       </footer>
