@@ -50,9 +50,10 @@ if path_default:
 # ── Importar DB y modelos después de load_dotenv ──
 from database import get_db, init_db  # noqa: E402
 from account_service import eliminar_cuenta  # noqa: E402
-from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest, InstitutionNotification, UserNotificationStatus  # noqa: E402
+from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest, InstitutionNotification, UserNotificationStatus, PrivacyRequest  # noqa: E402
 from suggestion_schemas import SuggestionCreate, SuggestionResponse, SuggestionUpdateStatus
 from quotation_schemas import EstadoCotizacion, QuotationCreateRequest
+from privacy_schemas import EstadoSolicitud, PrivacyRequestCreate
 
 logger = logging.getLogger("marc-ia")
 
@@ -744,6 +745,153 @@ async def reject_suggestion(
             "status": suggestion.status
         }
     }
+
+
+# ═══════════════════════════════════════════════
+# SOLICITUDES DE PRIVACIDAD
+# Nunca se publican en la base de conocimiento ni se envían a la IA.
+# ═══════════════════════════════════════════════
+
+# Frenos contra envíos masivos al formulario público.
+MAX_SOLICITUDES_POR_DIA = 3        # por cuenta, o por correo sin cuenta
+MAX_ANONIMAS_POR_HORA = 30         # en total, sin cuenta
+
+
+async def get_optional_user(
+    authorization: str | None = Header(None, alias="Authorization"),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    """El usuario si hay una sesión válida; None en cualquier otro caso."""
+    if not authorization:
+        return None
+    try:
+        return await get_current_user(authorization, db)
+    except HTTPException:
+        return None
+
+
+@app.post("/api/privacy-requests")
+async def create_privacy_request(
+    body: PrivacyRequestCreate,
+    current_user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Registra una solicitud de privacidad, con o sin sesión iniciada."""
+    recibido = {"message": "Solicitud de privacidad registrada"}
+    if body.website:
+        return recibido
+
+    email = current_user.email if current_user else body.contact_email
+    ahora = datetime.now(timezone.utc)
+    cuantas = select(sa_func.count(PrivacyRequest.id))
+    del_remitente = (
+        [PrivacyRequest.user_id == current_user.id]
+        if current_user
+        else [PrivacyRequest.user_id.is_(None), PrivacyRequest.contact_email == email]
+    )
+    limites = [
+        (MAX_SOLICITUDES_POR_DIA, [*del_remitente, PrivacyRequest.created_at >= ahora - timedelta(days=1)])
+    ]
+    if not current_user:
+        limites.append((
+            MAX_ANONIMAS_POR_HORA,
+            [PrivacyRequest.user_id.is_(None), PrivacyRequest.created_at >= ahora - timedelta(hours=1)],
+        ))
+
+    try:
+        for maximo, condiciones in limites:
+            resultado = await db.execute(cuantas.where(*condiciones))
+            if (resultado.scalar() or 0) >= maximo:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Se alcanzó el límite de solicitudes. Intenta de nuevo más tarde.",
+                )
+
+        db.add(PrivacyRequest(
+            user_id=current_user.id if current_user else None,
+            contact_email=email,
+            verified=current_user is not None,
+            request_type=body.request_type,
+            description=body.description,
+            status="pendiente",
+        ))
+        await db.commit()
+    except SQLAlchemyError as exc:
+        logger.error("Error al guardar una solicitud de privacidad: %s", type(exc).__name__)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+    return recibido
+
+
+def _solicitud_dict(item: PrivacyRequest) -> dict:
+    return {
+        "id": str(item.id),
+        "contact_email": item.contact_email,
+        "verified": item.verified,
+        "request_type": item.request_type,
+        "description": item.description,
+        "status": item.status,
+        "created_at": item.created_at.isoformat() if item.created_at else None,
+        "resolved_at": item.resolved_at.isoformat() if item.resolved_at else None,
+        "resolved_by": item.resolved_by,
+    }
+
+
+@app.get("/api/admin/privacy-requests", dependencies=[Depends(require_admin)])
+async def admin_list_privacy_requests(
+    status: EstadoSolicitud = Query("pendiente"),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Solicitudes de privacidad de un estado, de la más antigua a la más nueva."""
+    try:
+        total = await db.execute(
+            select(sa_func.count(PrivacyRequest.id)).where(PrivacyRequest.status == status)
+        )
+        items = await db.execute(
+            select(PrivacyRequest)
+            .where(PrivacyRequest.status == status)
+            .order_by(PrivacyRequest.created_at)
+            .offset((page - 1) * limit)
+            .limit(limit)
+        )
+        return {
+            "total": total.scalar() or 0,
+            "page": page,
+            "limit": limit,
+            "items": [_solicitud_dict(item) for item in items.scalars().all()],
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Error al listar solicitudes de privacidad: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Error de base de datos")
+
+
+@app.patch("/api/admin/privacy-requests/{request_id}/resolver")
+async def admin_resolve_privacy_request(
+    request_id: uuid.UUID,
+    admin_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Marca una solicitud como resuelta. No modifica ningún dato por sí solo."""
+    try:
+        result = await db.execute(select(PrivacyRequest).where(PrivacyRequest.id == request_id))
+        item = result.scalar_one_or_none()
+        if not item:
+            raise HTTPException(status_code=404, detail="Solicitud no encontrada")
+
+        if item.status != "resuelta":
+            item.status = "resuelta"
+            item.resolved_at = datetime.now(timezone.utc)
+            item.resolved_by = admin_user.email
+            await db.commit()
+
+        return {"message": "Solicitud resuelta", "status": item.status}
+    except SQLAlchemyError as exc:
+        logger.error("Error al resolver una solicitud de privacidad: %s", type(exc).__name__)
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Error de base de datos")
 
 
 @app.get("/api/health")

@@ -85,6 +85,10 @@ export default function SuggestionsPage() {
           <p className="text-ink-soft mb-6 text-sm">
             Ayúdanos a mejorar. Reporta novedades o averías, o danos sugerencias sobre cómo podemos mejorar MARC-IA y la universidad.
           </p>
+          <p className="-mt-4 mb-6 text-sm text-ink-soft">
+            Las sugerencias aprobadas se publican en la base de conocimiento. Para algo sobre tus datos personales, usa la{' '}
+            <Link to="/privacidad/solicitud" className="text-link underline underline-offset-2">solicitud de privacidad</Link>.
+          </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>

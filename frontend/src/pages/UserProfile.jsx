@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Eye, User, Mail, Shield, Accessibility,
   LogOut, Trash2, AlertTriangle,
@@ -240,6 +240,22 @@ export default function UserProfile() {
                 onChange={handleMobilityToggle}
                 disabled={togglingPref}
               />
+            </div>
+          </section>
+
+          {/* ── Section: Privacy ── */}
+          <section className="profile-card" id="profile-privacy-section">
+            <div className="profile-card-header">
+              <Shield size={16} className="profile-card-icon" />
+              <h2 className="profile-card-title">Privacidad</h2>
+            </div>
+            <div className="flex flex-col items-start gap-3 text-sm">
+              <Link to="/privacidad" className="text-link underline underline-offset-2">
+                Política de privacidad
+              </Link>
+              <Link to="/privacidad/solicitud" className="text-link underline underline-offset-2">
+                Enviar una solicitud de privacidad
+              </Link>
             </div>
           </section>
 

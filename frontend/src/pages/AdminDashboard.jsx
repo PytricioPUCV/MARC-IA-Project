@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { Shield } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import AdminDocsList from './AdminDocsList';
 import AdminDocView from './AdminDocView';
@@ -6,6 +7,7 @@ import AdminDocEdit from './AdminDocEdit';
 import AdminAnalytics from './AdminAnalytics';
 import AdminSuggestions from './AdminSuggestions';
 import AdminCotizaciones from './AdminCotizaciones';
+import AdminPrivacidad from './AdminPrivacidad';
 import { apiFetch } from '../lib/session';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -176,6 +178,13 @@ export default function AdminDashboard() {
             </svg>
             Cotizaciones
           </button>
+          <button
+            onClick={() => setMainTab('privacidad')}
+            className={`admin-tab ${mainTab === 'privacidad' ? 'admin-tab--active' : ''}`}
+          >
+            <Shield size={16} aria-hidden="true" />
+            Privacidad
+          </button>
         </div>
       </div>
 
@@ -239,6 +248,9 @@ export default function AdminDashboard() {
         )}
         {mainTab === 'cotizaciones' && (
           <AdminCotizaciones token={token} />
+        )}
+        {mainTab === 'privacidad' && (
+          <AdminPrivacidad token={token} />
         )}
       </main>
     </div>

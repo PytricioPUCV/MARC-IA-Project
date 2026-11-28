@@ -11,6 +11,8 @@ import AdminDashboard from './pages/AdminDashboard';
 import SuggestionsPage from './pages/SuggestionsPage';
 import CotizacionPage from './pages/CotizacionPage';
 import CotizacionResultPage from './pages/CotizacionResultPage';
+import PrivacyPage from './pages/PrivacyPage';
+import PrivacyRequestPage from './pages/PrivacyRequestPage';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -61,6 +63,10 @@ function App() {
             {/* Public — Cotización */}
             <Route path="/cotizacion" element={<CotizacionPage />} />
             <Route path="/cotizacion/resultado" element={<CotizacionResultPage />} />
+
+            {/* Public — Privacidad: con o sin sesión */}
+            <Route path="/privacidad" element={<PrivacyPage />} />
+            <Route path="/privacidad/solicitud" element={<PrivacyRequestPage />} />
 
             {/* Private — Chat Dashboard */}
             <Route
