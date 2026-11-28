@@ -26,3 +26,7 @@ python-multipart>=0.0.9,<1.0   # Formularios y subida de archivos (Form/File)
 
 # ── IA / LLM ──
 openai>=1.30,<2.0                # Cliente para DeepSeek (API compatible con OpenAI)
+
+# ── RAG: base vectorial y embeddings (pesadas; ver requirements-ci.txt) ──
+chromadb==1.5.9
+sentence-transformers==5.5.1   # Instala PyTorch como dependencia

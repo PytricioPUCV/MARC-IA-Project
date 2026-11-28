@@ -1,0 +1,30 @@
+# ═══════════════════════════════════════════════════════════════
+# MARC-IA · Backend Dependencies (Apartado 1.2)
+# ═══════════════════════════════════════════════════════════════
+# SOLO PARA TESTS Y CI: igual que requirements.txt, sin las librerías
+# pesadas de IA (chromadb, sentence-transformers). Los tests las simulan.
+# tests/test_requirements.py verifica que ambos archivos no se desfasen.
+# ═══════════════════════════════════════════════════════════════
+
+# ── Framework Web ──
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+
+# ── ORM & Base de Datos ──
+sqlalchemy[asyncio]>=2.0,<3.0
+asyncpg>=0.30,<1.0            # Driver async para PostgreSQL
+
+# ── Autenticación ──
+python-jose[cryptography]>=3.3,<4.0   # Firma/verificación JWT (HS256)
+httpx>=0.27,<1.0                       # Cliente HTTP async (Google userinfo)
+
+# ── Utilidades ──
+python-dotenv>=1.0,<2.0       # Carga de .env
+pydantic[email]>=2.0,<3.0      # Validación de schemas (incluye EmailStr)
+python-multipart>=0.0.9,<1.0   # Formularios y subida de archivos (Form/File)
+
+# ── Pasarela de Pago ──
+# (Flow.cl usa httpx directamente, que ya está instalado)
+
+# ── IA / LLM ──
+openai>=1.30,<2.0                # Cliente para DeepSeek (API compatible con OpenAI)
