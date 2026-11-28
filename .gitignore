@@ -160,3 +160,7 @@ chroma_db_v2/
 
 # Configuración local de Continue (puede contener API keys)
 .continue/
+
+# Respaldos y bases de datos locales
+*.bak
+*.db
