@@ -267,7 +267,7 @@ export default function AdminCotizaciones({ token }) {
                           <DetailRow label="Plan" value={`Plan ${item.plan_name.charAt(0).toUpperCase() + item.plan_name.slice(1)}`} />
                           <DetailRow label="Monto" value={`$${item.amount?.toLocaleString('es-CL')} CLP`} />
                           <DetailRow label="Fecha" value={formatDate(item.created_at)} />
-                          <DetailRow label="ID preferencia" value={item.mp_preference_id?.slice(0, 16) + '...' || '—'} />
+                          <DetailRow label="Orden de Flow" value={item.flow_order || '—'} />
                           {item.contacted_by && (
                             <DetailRow label="Contactado por" value={item.contacted_by} />
                           )}
