@@ -4,6 +4,7 @@
 
 **Asistente de Orientación Institucional — PUCV**
 
+[![CI](https://github.com/PytricioPUCV/MARC-IA-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PytricioPUCV/MARC-IA-Project/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
@@ -464,6 +465,42 @@ docker exec -it marcia-postgres psql -U marcia -d marcia_db
 # Consultar usuarios registrados
 docker exec marcia-postgres psql -U marcia -d marcia_db -c "SELECT id, email, role, created_at FROM users;"
 ```
+
+---
+
+## 🧪 Tests y CI
+
+### Backend (pytest)
+
+Con el entorno virtual activado:
+
+```bash
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+pytest
+```
+
+Los tests no necesitan PostgreSQL, ChromaDB, claves de API ni archivos `.env`: la base de datos y los servicios externos se reemplazan por dobles de prueba. Los casos marcados como `xfail` documentan errores conocidos que aún no se corrigen.
+
+`backend/check_sessions.py` es una verificación manual aparte, que sí requiere la base de datos y un `.env` configurado.
+
+### Frontend (lint y build)
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm run build
+```
+
+### Pipeline
+
+GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) se ejecuta en cada push y pull request hacia `main`:
+
+| Job | Entorno | Qué valida |
+|:---|:---|:---|
+| `backend` | Python 3.12 | Schemas Pydantic, motor RAG, servicio de documentos, cliente de Flow, autenticación, control de acceso y endpoints de la API |
+| `frontend` | Node 20 | Reglas de ESLint y build de producción con Vite |
 
 ---
 
