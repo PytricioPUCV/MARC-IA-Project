@@ -22,31 +22,25 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--color-marc-surface-light);
-  border: 1px solid var(--color-marc-border);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
   border-radius: 1.25rem;
   padding: 1.75rem;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .plan-card:hover {
-  border-color: color-mix(in srgb, var(--color-marc-primary) 50%, transparent);
+  border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
   transform: translateY(-4px);
   box-shadow:
-    0 20px 40px -12px rgba(0, 0, 0, 0.35),
-    0 0 0 1px color-mix(in srgb, var(--color-marc-primary) 15%, transparent);
+    0 20px 40px -12px var(--c-shadow),
+    0 0 0 1px color-mix(in srgb, var(--c-link) 15%, transparent);
 }
 
 .plan-card--featured {
-  border-color: color-mix(in srgb, var(--color-marc-primary) 60%, transparent);
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--color-marc-primary) 8%, var(--color-marc-surface-light)),
-    var(--color-marc-surface-light) 60%,
-    color-mix(in srgb, var(--color-marc-accent) 6%, var(--color-marc-surface-light))
-  );
-  box-shadow:
-    0 8px 32px -8px color-mix(in srgb, var(--color-marc-primary) 15%, transparent);
+  border-color: color-mix(in srgb, var(--c-link) 60%, transparent);
+  background: var(--c-surface);
+  box-shadow: none;
 }
 
 @media (min-width: 768px) {
@@ -70,13 +64,13 @@
   gap: 0.35rem;
   padding: 0.3rem 1rem;
   border-radius: 9999px;
-  background: linear-gradient(135deg, var(--color-marc-primary), var(--color-marc-accent));
-  color: white;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-marc-primary) 30%, transparent);
+  box-shadow: none;
 }
 
 .plan-card-header {
@@ -92,13 +86,13 @@
   height: 3.5rem;
   border-radius: 1rem;
   margin-bottom: 1rem;
-  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 20px -4px var(--c-shadow);
 }
 
 .plan-card-title {
   font-size: 1.375rem;
   font-weight: 700;
-  color: var(--color-marc-text);
+  color: var(--c-ink);
   margin: 0 0 0.25rem;
 }
 
@@ -106,13 +100,13 @@
   display: block;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
   margin-bottom: 0.5rem;
 }
 
 .plan-card-desc {
   font-size: 0.8125rem;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
   line-height: 1.5;
   margin: 0;
 }
@@ -133,12 +127,12 @@
   align-items: flex-start;
   gap: 0.5rem;
   font-size: 0.8125rem;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
   line-height: 1.4;
 }
 
 .plan-card-check {
-  color: var(--color-marc-success);
+  color: var(--c-success);
   flex-shrink: 0;
   margin-top: 1px;
 }
@@ -152,9 +146,9 @@
   width: 100%;
   padding: 0.75rem 1.5rem;
   border-radius: 0.875rem;
-  border: 1px solid var(--color-marc-border);
+  border: 1px solid var(--c-line-strong);
   background: transparent;
-  color: var(--color-marc-text);
+  color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 600;
@@ -163,21 +157,21 @@
 }
 
 .plan-card-btn:hover {
-  border-color: var(--color-marc-primary);
-  color: white;
-  background: color-mix(in srgb, var(--color-marc-primary) 10%, transparent);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-marc-primary) 15%, transparent);
+  border-color: var(--c-link);
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-link) 10%, transparent);
+  box-shadow: none;
 }
 
 .plan-card-btn--featured {
   border: none;
-  background: linear-gradient(135deg, var(--color-marc-primary), var(--color-marc-accent));
-  color: white;
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-marc-primary) 25%, transparent);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  box-shadow: none;
 }
 
 .plan-card-btn--featured:hover {
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--color-marc-primary) 40%, transparent);
+  box-shadow: none;
   transform: translateY(-1px);
 }
 
@@ -193,7 +187,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--c-scrim);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   animation: fade-in 0.2s ease-out;
@@ -205,12 +199,12 @@
   max-width: 28rem;
   max-height: 90vh;
   overflow-y: auto;
-  background: var(--color-marc-surface-light);
-  border: 1px solid var(--color-marc-border);
+  background: var(--c-raised);
+  border: 1px solid var(--c-line);
   border-radius: 1.5rem;
   padding: 2rem 1.75rem 1.75rem;
   animation: slide-up 0.3s ease-out;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 25px 50px -12px var(--c-shadow);
 }
 
 .cotizacion-form-group {
@@ -225,16 +219,16 @@
   gap: 0.375rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
 }
 
 .cotizacion-input {
   width: 100%;
   padding: 0.625rem 0.875rem;
   border-radius: 0.75rem;
-  border: 1px solid var(--color-marc-border);
-  background: var(--color-marc-surface);
-  color: var(--color-marc-text);
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-canvas);
+  color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: 0.875rem;
   outline: none;
@@ -243,13 +237,13 @@
 }
 
 .cotizacion-input:focus {
-  border-color: color-mix(in srgb, var(--color-marc-primary) 60%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-marc-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--c-link) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-link) 12%, transparent);
 }
 
 .cotizacion-input::placeholder {
-  color: var(--color-marc-text-muted);
-  opacity: 0.5;
+  color: var(--c-ink-soft);
+  opacity: 1;
 }
 
 .cotizacion-payment-info {
@@ -258,8 +252,8 @@
   gap: 0.5rem;
   padding: 0.75rem;
   border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--color-marc-primary) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-marc-primary) 15%, transparent);
+  background: color-mix(in srgb, var(--c-link) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-link) 15%, transparent);
 }
 
 .cotizacion-submit-btn {
@@ -270,18 +264,18 @@
   padding: 0.75rem 1.5rem;
   border-radius: 0.875rem;
   border: none;
-  background: linear-gradient(135deg, var(--color-marc-primary), var(--color-marc-accent));
-  color: white;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.25s;
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-marc-primary) 25%, transparent);
+  box-shadow: none;
 }
 
 .cotizacion-submit-btn:hover:not(:disabled) {
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--color-marc-primary) 40%, transparent);
+  box-shadow: none;
   transform: translateY(-1px);
 }
 
@@ -297,11 +291,11 @@
 
 .cotizacion-result-card {
   text-align: center;
-  background: var(--color-marc-surface-light);
-  border: 1px solid var(--color-marc-border);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
   border-radius: 1.5rem;
   padding: 2.5rem 2rem;
-  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 20px 40px -12px var(--c-shadow);
 }
 
 .cotizacion-result-icon {
@@ -312,6 +306,6 @@
   height: 5rem;
   border-radius: 50%;
   margin-bottom: 1.5rem;
-  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 28px -4px var(--c-shadow);
   animation: slide-up 0.5s ease-out;
 }

@@ -3,9 +3,9 @@
    ═══════════════════════════════════════════ */
 
 .admin-tabs-container {
-  border-bottom: 1px solid color-mix(in srgb, var(--color-marc-border) 50%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--c-line) 50%, transparent);
   padding: 0 1rem;
-  background-color: color-mix(in srgb, var(--color-marc-surface-light) 60%, transparent);
+  background-color: color-mix(in srgb, var(--c-surface) 60%, transparent);
 }
 
 @media (min-width: 640px) {
@@ -29,7 +29,7 @@
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -39,11 +39,11 @@
 }
 
 .admin-tab:hover {
-  color: var(--color-marc-text);
-  background: color-mix(in srgb, var(--color-marc-primary) 5%, transparent);
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-link) 5%, transparent);
 }
 
 .admin-tab--active {
-  color: var(--color-marc-primary);
-  border-bottom-color: var(--color-marc-primary);
+  color: var(--c-link);
+  border-bottom-color: var(--c-link);
 }

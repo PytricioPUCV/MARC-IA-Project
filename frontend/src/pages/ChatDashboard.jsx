@@ -2,13 +2,15 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
 import {
-  Brain, LogOut, Send, Sparkles, Accessibility,
+  LogOut, Send, Sparkles, Accessibility,
   MessageSquare, Loader2, AlertCircle, Info,
   ThumbsUp, ThumbsDown, Menu, Home, MapPin
 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import ChatSidebar from '../components/ChatSidebar';
 import { apiFetch } from '../lib/session';
+import Logo from '../components/Logo';
+import ThemeToggle from '../components/ThemeToggle';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -27,23 +29,20 @@ function ChatHeader({ onMenuClick }) {
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="md:hidden p-2 -ml-2 text-marc-text-muted hover:text-white transition-colors cursor-pointer"
+          className="md:hidden p-2 -ml-2 text-ink-soft hover:text-ink transition-colors cursor-pointer"
           aria-label="Abrir menú"
         >
           <Menu size={24} />
         </button>
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-marc-primary to-marc-accent flex items-center justify-center shadow-lg shadow-marc-primary/20">
-          <Brain size={18} className="text-white" />
-        </div>
-        <span className="text-lg font-bold text-white hidden sm:inline">
-          MARC-<span className="text-marc-primary">IA</span>
-        </span>
+        <Logo compact className="sm:hidden" />
+        <Logo className="hidden sm:inline" />
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        <ThemeToggle />
         <button
           onClick={() => navigate('/info')}
-          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-white hover:border-marc-primary/40 text-sm transition-all duration-200 cursor-pointer group"
+          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-line text-ink-soft hover:text-ink hover:border-link/40 text-sm transition-all duration-200 cursor-pointer group"
           aria-label="Volver al inicio"
           title="Volver al inicio"
         >
@@ -52,22 +51,22 @@ function ChatHeader({ onMenuClick }) {
         </button>
         <button
           onClick={() => navigate('/profile')}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-marc-surface-card/60 border border-marc-border/50 cursor-pointer hover:border-marc-primary/40 transition-all duration-200"
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-surface border border-line cursor-pointer hover:border-link/40 transition-all duration-200"
           aria-label="Ir al perfil"
         >
           <img
             src={user?.picture}
             alt={user?.name}
-            className="w-7 h-7 rounded-full border-2 border-marc-primary/40"
+            className="w-7 h-7 rounded-full border-2 border-link/40"
             referrerPolicy="no-referrer"
           />
-          <span className="text-sm font-medium text-white max-w-[140px] truncate hidden sm:inline">
+          <span className="text-sm font-medium text-ink max-w-[140px] truncate hidden sm:inline">
             {user?.name}
           </span>
         </button>
         <button
           onClick={handleLogout}
-          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-red-400 hover:border-red-500/40 text-sm transition-all duration-200 cursor-pointer group"
+          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-line text-ink-soft hover:text-danger hover:border-danger/40 text-sm transition-all duration-200 cursor-pointer group"
         >
           <LogOut size={18} className="group-hover:rotate-6 transition-transform" />
           <span className="hidden sm:inline">Salir</span>
@@ -243,21 +242,21 @@ function ChatMessage({ mensaje, questionText, token, sessionId }) {
     <div className={`flex gap-3 ${esUsuario ? 'flex-row-reverse' : ''} animate-[slide-up_0.3s_ease-out]`}>
       <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
         esUsuario
-          ? 'bg-gradient-to-br from-marc-primary to-marc-accent'
-          : 'bg-marc-primary/20 border border-marc-primary/30'
+          ? 'bg-primary'
+          : 'bg-link/10 border border-link/40'
       }`}>
         {esUsuario ? (
-          <MessageSquare size={14} className="text-white" />
+          <MessageSquare size={14} className="text-on-primary" />
         ) : (
-          <Brain size={14} className="text-marc-primary" />
+          <Logo compact />
         )}
       </div>
 
       <div className={`max-w-[80%] ${esUsuario ? 'text-right' : ''}`}>
         <div className={`inline-block px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
           esUsuario
-            ? 'bg-gradient-to-r from-marc-primary to-marc-accent text-white'
-            : 'bg-marc-surface-card border border-marc-border/50 text-marc-text'
+            ? 'bg-primary text-on-primary'
+            : 'bg-surface border border-line text-ink'
         }`}>
           <div className="flex flex-col gap-2 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4">
             <ReactMarkdown>
@@ -276,7 +275,7 @@ function ChatMessage({ mensaje, questionText, token, sessionId }) {
           <div className="mt-2">
             <button
               onClick={() => setShowSources(!showSources)}
-              className="flex items-center gap-1.5 text-xs text-marc-primary hover:text-marc-primary-light transition-colors"
+              className="flex items-center gap-1.5 text-xs text-link hover:text-link transition-colors"
             >
               <Info size={12} />
               <span>{showSources ? 'Ocultar fuentes' : `Ver fuentes (${mensaje.documentos.length})`}</span>
@@ -287,7 +286,7 @@ function ChatMessage({ mensaje, questionText, token, sessionId }) {
                 {mensaje.documentos.map((doc, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-1.5 px-3 py-1.5 rounded-md bg-marc-primary/10 border border-marc-primary/20 text-xs text-marc-primary/90 leading-tight"
+                    className="flex items-start gap-1.5 px-3 py-1.5 rounded-md bg-link/10 border border-link/40 text-xs text-link leading-tight"
                   >
                     <div className="mt-0.5 flex-shrink-0">•</div>
                     <span className="break-all sm:break-normal">{doc.titulo}</span>
@@ -350,11 +349,11 @@ function ChatMessages({ mensajes, cargando, onSuggestionClick, token, sessionId 
 
       {cargando && (
         <div className="flex gap-3 animate-[slide-up_0.3s_ease-out]">
-          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-marc-primary/20 border border-marc-primary/30 flex items-center justify-center">
-            <Brain size={14} className="text-marc-primary" />
+          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-link/10 border border-link/40 flex items-center justify-center">
+            <Logo compact />
           </div>
-          <div className="bg-marc-surface-card border border-marc-border/50 rounded-2xl px-4 py-3">
-            <Loader2 size={18} className="text-marc-primary animate-spin" />
+          <div className="bg-surface border border-line rounded-2xl px-4 py-3">
+            <Loader2 size={18} className="text-link animate-spin" />
           </div>
         </div>
       )}
@@ -375,14 +374,14 @@ function EmptyState({ onSuggestionClick }) {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4 animate-[fade-in_0.6s_ease-out]">
-      <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-marc-primary/15 to-marc-accent/15 border border-marc-primary/20 flex items-center justify-center mb-6 animate-[float_6s_ease-in-out_infinite]">
-        <Sparkles size={36} className="text-marc-primary" />
+      <div className="w-20 h-20 rounded-3xl bg-surface border border-link/40 flex items-center justify-center mb-6 animate-[float_6s_ease-in-out_infinite]">
+        <Sparkles size={36} className="text-link" />
       </div>
 
-      <h2 className="text-xl sm:text-2xl font-bold text-white mb-2 text-center">
+      <h2 className="text-xl sm:text-2xl font-bold text-ink mb-2 text-center">
         Bienvenido a MARC-IA
       </h2>
-      <p className="text-marc-text-muted text-sm sm:text-base max-w-md text-center mb-8 leading-relaxed">
+      <p className="text-ink-soft text-sm sm:text-base max-w-md text-center mb-8 leading-relaxed">
         Tu asistente virtual institucional. Pregúntame lo que necesites sobre la PUCV.
       </p>
 
@@ -391,10 +390,10 @@ function EmptyState({ onSuggestionClick }) {
           <button
             key={s}
             onClick={() => onSuggestionClick(s)}
-            className="px-4 py-3 min-h-[44px] rounded-xl bg-marc-surface-card/60 border border-marc-border/50 text-marc-text-muted text-sm hover:border-marc-primary/40 hover:text-white hover:bg-marc-surface-card transition-all duration-200 cursor-pointer group"
+            className="px-4 py-3 min-h-[44px] rounded-xl bg-surface border border-line text-ink-soft text-sm hover:border-link/40 hover:text-ink hover:bg-surface transition-all duration-200 cursor-pointer group"
           >
             <span className="flex items-center gap-2">
-              <MessageSquare size={14} className="text-marc-primary/60 group-hover:text-marc-primary transition-colors" />
+              <MessageSquare size={14} className="text-link group-hover:text-link transition-colors" />
               {s}
             </span>
           </button>
@@ -448,7 +447,7 @@ function MessageInput({ onEnviar, deshabilitado }) {
             )}
           </button>
         </div>
-        <p className="text-xs text-marc-text-muted/60 text-center mt-2.5">
+        <p className="text-xs text-ink-soft text-center mt-2.5">
           MARC-IA puede cometer errores. Verifica la información importante.
         </p>
       </form>
@@ -461,12 +460,12 @@ function ErrorBanner({ mensaje, onCerrar }) {
   if (!mensaje) return null;
 
   return (
-    <div className="mx-4 mt-2 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-2.5 text-sm text-red-300 animate-[slide-up_0.3s_ease-out]">
+    <div className="mx-4 mt-2 px-4 py-2.5 rounded-xl bg-danger-soft border border-danger/40 flex items-center gap-2.5 text-sm text-danger animate-[slide-up_0.3s_ease-out]">
       <AlertCircle size={16} className="flex-shrink-0" />
       <span className="flex-1">{mensaje}</span>
       <button
         onClick={onCerrar}
-        className="text-red-400/60 hover:text-red-300 cursor-pointer"
+        className="text-danger hover:text-danger cursor-pointer"
         aria-label="Cerrar"
       >
         x

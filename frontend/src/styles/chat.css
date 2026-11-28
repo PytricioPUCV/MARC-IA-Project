@@ -7,7 +7,7 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: var(--color-marc-surface);
+  background-color: var(--c-canvas);
 }
 
 /* ── Header ── */
@@ -19,17 +19,17 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background-color: color-mix(in srgb, var(--color-marc-surface-light) 92%, transparent);
+  background-color: color-mix(in srgb, var(--c-surface) 92%, transparent);
   backdrop-filter: blur(16px) saturate(1.6);
   -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-marc-border) 50%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--c-line) 50%, transparent);
 }
 
 /* ── Accessibility Bar ── */
 .accessibility-bar {
   padding: 0.625rem 1.5rem;
-  background-color: color-mix(in srgb, var(--color-marc-accent) 6%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-marc-accent) 15%, transparent);
+  background-color: var(--c-warning-soft);
+  border-bottom: 1px solid var(--c-gold);
 }
 
 /* ── Accessibility Badge (reduced mobility indicator in chat) ── */
@@ -40,21 +40,17 @@
   margin: 0.5rem 0.5rem 0;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-marc-accent) 10%, transparent),
-    color-mix(in srgb, var(--color-marc-primary) 8%, transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--color-marc-accent) 25%, transparent);
-  border-left: 3px solid var(--color-marc-accent);
+  background: var(--c-warning-soft);
+  border: 1px solid var(--c-gold);
+  border-left: 4px solid var(--c-gold);
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--color-marc-accent-light);
+  color: var(--c-warning);
   animation: fade-in 0.4s ease-out;
 }
 
 .accessibility-badge svg {
-  color: var(--color-marc-accent);
+  color: var(--c-warning);
   flex-shrink: 0;
 }
 
@@ -64,8 +60,8 @@
   max-width: 500px;
   border-radius: 0.875rem;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-marc-border) 60%, transparent);
-  background: var(--color-marc-surface-light);
+  border: 1px solid color-mix(in srgb, var(--c-line) 60%, transparent);
+  background: var(--c-surface);
   animation: fade-in 0.5s ease-out;
 }
 
@@ -84,13 +80,13 @@
   padding: 0.5rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--color-marc-text-muted);
-  background: color-mix(in srgb, var(--color-marc-primary) 5%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--color-marc-border) 40%, transparent);
+  color: var(--c-ink-soft);
+  background: color-mix(in srgb, var(--c-link) 5%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--c-line) 40%, transparent);
 }
 
 .building-image-caption svg {
-  color: var(--color-marc-primary);
+  color: var(--c-link);
   flex-shrink: 0;
 }
 
@@ -116,11 +112,7 @@
   position: sticky;
   bottom: 0;
   padding: 1rem 1rem 1.25rem;
-  background: linear-gradient(
-    to top,
-    var(--color-marc-surface) 70%,
-    transparent
-  );
+  background: var(--c-canvas);
 }
 
 .chat-input-container {
@@ -128,15 +120,15 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.5rem 0.5rem 1.25rem;
-  background-color: var(--color-marc-surface-light);
-  border: 1px solid var(--color-marc-border);
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-line-strong);
   border-radius: 1rem;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .chat-input-container:focus-within {
-  border-color: color-mix(in srgb, var(--color-marc-primary) 60%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-marc-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--c-link) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-link) 12%, transparent);
 }
 
 .chat-input {
@@ -144,7 +136,7 @@
   background: transparent;
   border: none;
   outline: none;
-  color: var(--color-marc-text);
+  color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.5;
@@ -153,8 +145,8 @@
 }
 
 .chat-input::placeholder {
-  color: var(--color-marc-text-muted);
-  opacity: 0.65;
+  color: var(--c-ink-soft);
+  opacity: 1;
 }
 
 .chat-send-button {
@@ -165,15 +157,15 @@
   height: 2.75rem;
   border-radius: 0.75rem;
   border: none;
-  background: linear-gradient(135deg, var(--color-marc-primary), var(--color-marc-accent));
-  color: white;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   cursor: pointer;
   flex-shrink: 0;
   transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
 }
 
 .chat-send-button:hover:not(:disabled) {
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-marc-primary) 40%, transparent);
+  box-shadow: none;
   transform: scale(1.05);
 }
 

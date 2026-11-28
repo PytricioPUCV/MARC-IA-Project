@@ -81,7 +81,7 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
       <div className="flex items-center justify-between mb-4">
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-white hover:border-marc-primary/40 text-sm transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line text-ink-soft hover:text-ink hover:border-link/40 text-sm transition-all cursor-pointer"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
@@ -94,13 +94,13 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
           disabled={saving || (!hasChanges && !loading)}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
             hasChanges
-              ? 'bg-marc-primary/15 border border-marc-primary/30 text-marc-primary hover:bg-marc-primary/25'
-              : 'bg-marc-surface border border-marc-border/50 text-marc-text-muted cursor-default'
+              ? 'bg-link/10 border border-link/40 text-link hover:bg-link/10'
+              : 'bg-canvas border border-line text-ink-soft cursor-default'
           }`}
         >
           {saving ? (
             <>
-              <span className="w-4 h-4 border-2 border-marc-primary/30 border-t-marc-primary rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-link/40 border-t-link rounded-full animate-spin" />
               Guardando...
             </>
           ) : (
@@ -116,14 +116,14 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
       </div>
 
       {/* Info del documento */}
-      <div className="mb-4 px-4 py-3 rounded-xl bg-marc-surface-light border border-marc-border">
-        <h2 className="text-lg font-bold text-white">Editando: {doc.filename}</h2>
-        <p className="text-xs text-marc-text-muted mt-1">{doc.path}</p>
+      <div className="mb-4 px-4 py-3 rounded-xl bg-surface border border-line">
+        <h2 className="text-lg font-bold text-ink">Editando: {doc.filename}</h2>
+        <p className="text-xs text-ink-soft mt-1">{doc.path}</p>
       </div>
 
       {/* Error */}
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
+        <div className="mb-4 px-4 py-3 rounded-xl bg-danger-soft border border-danger/40 text-danger text-sm">
           {error}
         </div>
       )}
@@ -131,23 +131,23 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
       {/* Editor */}
       {loading ? (
         <div className="flex items-center justify-center py-16">
-          <span className="w-8 h-8 border-3 border-marc-primary/30 border-t-marc-primary rounded-full animate-spin" />
-          <span className="ml-3 text-marc-text-muted text-sm">Cargando contenido...</span>
+          <span className="w-8 h-8 border-3 border-link/40 border-t-link rounded-full animate-spin" />
+          <span className="ml-3 text-ink-soft text-sm">Cargando contenido...</span>
         </div>
       ) : (
-        <div className="rounded-xl bg-marc-surface-light border border-marc-border overflow-hidden">
-          <div className="px-4 py-2 bg-marc-surface/50 border-b border-marc-border flex items-center justify-between">
-            <span className="text-xs text-marc-text-muted">
+        <div className="rounded-xl bg-surface border border-line overflow-hidden">
+          <div className="px-4 py-2 bg-canvas border-b border-line flex items-center justify-between">
+            <span className="text-xs text-ink-soft">
               Editor Markdown ({content.length} caracteres)
               {hasChanges && (
-                <span className="ml-2 text-marc-accent">(sin guardar)</span>
+                <span className="ml-2 text-link">(sin guardar)</span>
               )}
             </span>
           </div>
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="w-full p-4 bg-transparent text-sm text-marc-text font-mono leading-relaxed resize-none outline-none min-h-[60vh]"
+            className="w-full p-4 bg-transparent text-sm text-ink font-mono leading-relaxed resize-none outline-none min-h-[60vh]"
             spellCheck="false"
             placeholder="Contenido Markdown del documento..."
           />
@@ -156,7 +156,7 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
 
       {/* Barra inferior */}
       <div className="mt-4 flex items-center justify-between">
-        <p className="text-xs text-marc-text-muted/50">
+        <p className="text-xs text-ink-soft">
           Edita el contenido Markdown directamente. Los cambios se guardan en el servidor.
         </p>
         <button
@@ -164,8 +164,8 @@ export default function AdminDocEdit({ doc, token, onBack, onSaved }) {
           disabled={saving || !hasChanges}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
             hasChanges
-              ? 'bg-gradient-to-r from-marc-primary to-marc-accent text-white hover:shadow-lg hover:shadow-marc-primary/25'
-              : 'bg-marc-surface border border-marc-border/50 text-marc-text-muted cursor-default'
+              ? 'bg-primary text-on-primary'
+              : 'bg-canvas border border-line text-ink-soft cursor-default'
           }`}
         >
           {saving ? 'Guardando...' : hasChanges ? 'Guardar cambios' : 'Sin cambios'}

@@ -7,6 +7,7 @@ import AdminAnalytics from './AdminAnalytics';
 import AdminSuggestions from './AdminSuggestions';
 import AdminCotizaciones from './AdminCotizaciones';
 import { apiFetch } from '../lib/session';
+import ThemeToggle from '../components/ThemeToggle';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -79,18 +80,18 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-marc-surface">
+    <div className="min-h-[100dvh] bg-canvas">
       {/* Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3 bg-marc-surface-light/90 backdrop-blur-xl border-b border-marc-border/50">
+      <header className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 py-3 bg-surface backdrop-blur-xl border-b border-line">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-marc-primary to-marc-accent flex items-center justify-center shadow-lg">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
             </svg>
           </div>
           <div>
-            <h1 className="text-lg font-bold text-white">Panel Admin</h1>
-            <p className="text-xs text-marc-text-muted">{user?.email}</p>
+            <h1 className="text-lg font-bold text-ink">Panel Admin</h1>
+            <p className="text-xs text-ink-soft">{user?.email}</p>
           </div>
         </div>
 
@@ -99,11 +100,11 @@ export default function AdminDashboard() {
             <button
               onClick={handleReindex}
               disabled={reindexing}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-marc-accent/15 border border-marc-accent/30 text-marc-accent text-sm font-medium hover:bg-marc-accent/25 transition-all disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-link/10 border border-link/40 text-link text-sm font-medium hover:bg-link/10 transition-all disabled:opacity-50 cursor-pointer"
             >
               {reindexing ? (
                 <>
-                  <span className="w-4 h-4 border-2 border-marc-accent/30 border-t-marc-accent rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-link/40 border-t-link rounded-full animate-spin" />
                   Indexando...
                 </>
               ) : (
@@ -118,9 +119,10 @@ export default function AdminDashboard() {
             </button>
           )}
 
+          <ThemeToggle />
           <a
             href="/chat"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-marc-border/50 text-marc-text-muted hover:text-white hover:border-marc-primary/40 text-sm transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line text-ink-soft hover:text-ink hover:border-link/40 text-sm transition-all"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -181,8 +183,8 @@ export default function AdminDashboard() {
       {reindexResult && (
         <div className={`mx-4 mt-3 px-4 py-2.5 rounded-xl flex items-center gap-2.5 text-sm ${
           reindexResult.type === 'success'
-            ? 'bg-green-500/10 border border-green-500/30 text-green-300'
-            : 'bg-red-500/10 border border-red-500/30 text-red-300'
+            ? 'bg-success-soft border border-success/40 text-success'
+            : 'bg-danger-soft border border-danger/40 text-danger'
         }`}>
           <span className="flex-1">{reindexResult.message}</span>
           <button

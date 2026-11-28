@@ -16,17 +16,17 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--color-marc-border) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-line) 60%, transparent);
   background: transparent;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .feedback-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--color-marc-primary) 50%, transparent);
-  background: color-mix(in srgb, var(--color-marc-primary) 8%, transparent);
-  color: var(--color-marc-text);
+  border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
+  background: color-mix(in srgb, var(--c-link) 8%, transparent);
+  color: var(--c-ink);
   transform: scale(1.1);
 }
 
@@ -35,16 +35,16 @@
 }
 
 .feedback-btn--positive-active {
-  border-color: var(--color-marc-success);
-  background: color-mix(in srgb, var(--color-marc-success) 15%, transparent);
-  color: var(--color-marc-success);
+  border-color: var(--c-success);
+  background: color-mix(in srgb, var(--c-success) 15%, transparent);
+  color: var(--c-success);
   transform: scale(1.1);
 }
 
 .feedback-btn--negative-active {
-  border-color: #EF4444;
-  background: color-mix(in srgb, #EF4444 15%, transparent);
-  color: #F87171;
+  border-color: var(--c-danger);
+  background: color-mix(in srgb, var(--c-danger) 15%, transparent);
+  color: var(--c-danger);
   transform: scale(1.1);
 }
 
@@ -54,7 +54,7 @@
 
 .feedback-thanks {
   font-size: 0.6875rem;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
   margin-left: 0.25rem;
   animation: fade-in 0.3s ease-out;
 }
@@ -68,7 +68,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--c-scrim);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   animation: fade-in 0.2s ease-out;
@@ -77,25 +77,25 @@
 .feedback-modal {
   width: 100%;
   max-width: 28rem;
-  background: var(--color-marc-surface-light);
-  border: 1px solid color-mix(in srgb, var(--color-marc-border) 80%, transparent);
+  background: var(--c-raised);
+  border: 1px solid color-mix(in srgb, var(--c-line) 80%, transparent);
   border-radius: 1.25rem;
   padding: 2rem;
   animation: slide-up 0.3s ease-out;
   text-align: center;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 40px var(--c-shadow);
 }
 
 .feedback-modal-title {
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--color-marc-text);
+  color: var(--c-ink);
   margin: 0 0 0.5rem;
 }
 
 .feedback-modal-subtitle {
   font-size: 0.875rem;
-  color: var(--color-marc-text-muted);
+  color: var(--c-ink-soft);
   margin: 0 0 1.5rem;
 }
 
@@ -113,9 +113,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid var(--color-marc-border);
-  background: var(--color-marc-surface);
-  color: var(--color-marc-text-muted);
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-canvas);
+  color: var(--c-ink-soft);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
@@ -123,27 +123,27 @@
 }
 
 .rating-btn:hover {
-  border-color: var(--color-marc-primary);
-  color: var(--color-marc-primary);
+  border-color: var(--c-link);
+  color: var(--c-link);
   transform: translateY(-2px);
 }
 
 .rating-btn.active {
-  background: var(--color-marc-primary);
-  color: white;
-  border-color: var(--color-marc-primary);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  border-color: var(--c-primary);
   transform: scale(1.1);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-marc-primary) 40%, transparent);
+  box-shadow: none;
 }
 
 .feedback-textarea {
   width: 100%;
   height: 6rem;
-  background: var(--color-marc-surface);
-  border: 1px solid var(--color-marc-border);
+  background: var(--c-canvas);
+  border: 1px solid var(--c-line-strong);
   border-radius: 0.75rem;
   padding: 0.75rem 1rem;
-  color: var(--color-marc-text);
+  color: var(--c-ink);
   font-size: 0.875rem;
   resize: none;
   outline: none;
@@ -152,7 +152,7 @@
 }
 
 .feedback-textarea:focus {
-  border-color: var(--color-marc-primary);
+  border-color: var(--c-link);
 }
 
 .feedback-modal-actions {
@@ -164,26 +164,26 @@
   flex: 1;
   padding: 0.75rem;
   border-radius: 0.75rem;
-  background: var(--color-marc-surface);
-  border: 1px solid var(--color-marc-border);
-  color: var(--color-marc-text-muted);
+  background: var(--c-canvas);
+  border: 1px solid var(--c-line);
+  color: var(--c-ink-soft);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .feedback-btn-cancel:hover {
-  background: color-mix(in srgb, var(--color-marc-surface) 80%, transparent);
-  color: var(--color-marc-text);
+  background: color-mix(in srgb, var(--c-canvas) 80%, transparent);
+  color: var(--c-ink);
 }
 
 .feedback-btn-submit {
   flex: 1;
   padding: 0.75rem;
   border-radius: 0.75rem;
-  background: linear-gradient(135deg, var(--color-marc-primary), var(--color-marc-accent));
+  background: var(--c-primary);
   border: none;
-  color: white;
+  color: var(--c-on-primary);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -191,5 +191,5 @@
 
 .feedback-btn-submit:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 15px color-mix(in srgb, var(--color-marc-primary) 40%, transparent);
+  box-shadow: none;
 }
