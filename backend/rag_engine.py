@@ -126,7 +126,7 @@ def generar_respuesta(consulta: str, documentos: list, reduced_mobility: bool = 
         
     if not deepseek_client:
         # Fallback a modo offline
-        partes = ["Segun la informacion disponible en nuestros documentos:\n"]
+        partes = ["Según la información disponible en nuestros documentos:\n"]
         if reduced_mobility:
             partes.insert(0, "♿ Modo de movilidad reducida activo — priorizando información accesible.\n")
         for i, doc in enumerate(documentos[:15], 1):

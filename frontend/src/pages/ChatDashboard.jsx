@@ -367,10 +367,10 @@ function ChatMessages({ mensajes, cargando, onSuggestionClick, token, sessionId 
 /* ─── Estado vacio ─── */
 function EmptyState({ onSuggestionClick }) {
   const suggestions = [
-    '¿Cuando es la inscripcion de ramos?',
-    '¿Donde queda la biblioteca?',
-    '¿Como postulo a una beca?',
-    '¿Cuales son los requisitos de admision?',
+    '¿Cuándo es la inscripción de ramos?',
+    '¿Dónde queda la biblioteca?',
+    '¿Cómo postulo a una beca?',
+    '¿Cuáles son los requisitos de admisión?',
   ];
 
   return (
@@ -383,7 +383,7 @@ function EmptyState({ onSuggestionClick }) {
         Bienvenido a MARC-IA
       </h2>
       <p className="text-marc-text-muted text-sm sm:text-base max-w-md text-center mb-8 leading-relaxed">
-        Tu asistente virtual institucional. Preguntame lo que necesites sobre la PUCV.
+        Tu asistente virtual institucional. Pregúntame lo que necesites sobre la PUCV.
       </p>
 
       <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5">
@@ -430,7 +430,7 @@ function MessageInput({ onEnviar, deshabilitado }) {
             type="text"
             value={mensaje}
             onChange={(e) => setMensaje(e.target.value)}
-            placeholder="Escribe tu consulta aqui..."
+            placeholder="Escribe tu consulta aquí..."
             className="chat-input"
             autoComplete="off"
             disabled={deshabilitado}
@@ -449,7 +449,7 @@ function MessageInput({ onEnviar, deshabilitado }) {
           </button>
         </div>
         <p className="text-xs text-marc-text-muted/60 text-center mt-2.5">
-          MARC-IA puede cometer errores. Verifica la informacion importante.
+          MARC-IA puede cometer errores. Verifica la información importante.
         </p>
       </form>
     </div>

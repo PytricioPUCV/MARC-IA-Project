@@ -73,7 +73,7 @@ function PrivacyModal({ isOpen, onClose }) {
               <span className="w-1.5 h-1.5 rounded-full bg-marc-primary inline-block"></span>
               3. Derechos ARCOP
             </h3>
-            <p>Como titular de los datos, tienes derecho a solicitar el <strong>Acceso, Rectificación, Cancelación, Oposición y Portabilidad</strong>. Podrás gestionar la eliminación definitiva de tu cuenta y todos los registros de chat en cualquier momento desde la configuración de tu perfil o contactando al soporte.</p>
+            <p>Como titular de los datos, tienes derecho a solicitar el <strong>Acceso, Rectificación, Cancelación, Oposición y Portabilidad</strong>. Puedes gestionar la eliminación definitiva de tu cuenta y todos los registros de chat en cualquier momento desde la configuración de tu perfil o contactando al soporte.</p>
           </div>
 
           <div>
@@ -237,7 +237,7 @@ function LoginModal({ isOpen, onClose }) {
         <div className="mt-6 pt-6 border-t border-marc-border">
           <div className="flex items-start gap-3 text-xs text-marc-text-muted">
             <LogIn size={16} className="text-marc-primary shrink-0 mt-0.5" />
-            <p>Usa tu correo <strong className="text-white">@mail.pucv.cl</strong> para acceder. Solo cuentas institucionales verificadas podrán utilizar MARC-IA.</p>
+            <p>Usa tu correo <strong className="text-white">@mail.pucv.cl</strong> para acceder. Solo las cuentas institucionales verificadas pueden usar MARC-IA.</p>
           </div>
         </div>
       </div>
@@ -405,19 +405,19 @@ export default function LandingPage() {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-marc-primary/10 border border-marc-primary/30 text-marc-primary text-sm font-medium mb-8">
             <Sparkles size={16} />
-            Potenciado con Inteligencia Artificial · Próximamente
+            Potenciado con inteligencia artificial
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold leading-tight mb-6">
-            Tu futuro asistente virtual
+            Tu asistente virtual
             <span className="block bg-gradient-to-r from-marc-primary via-marc-accent-light to-pucv-gold bg-clip-text text-transparent">
               institucional PUCV
             </span>
           </h1>
 
           <p className="text-base sm:text-lg md:text-xl text-marc-text-muted max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed">
-            Podrás consultar trámites, fechas académicas, servicios y más al instante.
-            MARC-IA utilizará tecnología <strong className="text-white">RAG</strong> para entregar respuestas precisas basadas en información oficial de la PUCV.
+            Consulta trámites, fechas académicas, servicios y más al instante.
+            MARC-IA utiliza tecnología <strong className="text-white">RAG</strong> para entregar respuestas precisas basadas en información oficial de la PUCV.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -451,12 +451,12 @@ export default function LandingPage() {
               <div className="space-y-3 text-sm">
                 <div className="flex justify-end">
                   <div className="bg-marc-primary/20 border border-marc-primary/30 rounded-2xl rounded-br-md px-4 py-2.5 max-w-[80%]">
-                    <p className="text-white">¿Cuándo es la inscripción de ramos?</p>
+                    <p className="text-white">¿Dónde veo las fechas de inscripción de ramos?</p>
                   </div>
                 </div>
                 <div className="flex justify-start">
                   <div className="bg-marc-surface border border-marc-border rounded-2xl rounded-bl-md px-4 py-2.5 max-w-[80%]">
-                    <p className="text-marc-text-muted">La inscripción de asignaturas para el 2° semestre 2026 será del <strong className="text-white">14 al 18 de julio</strong>. Recuerda revisar tu malla curricular antes 📋</p>
+                    <p className="text-marc-text-muted">Las fechas de cada semestre aparecen en el <strong className="text-white">calendario académico</strong> de la PUCV. Revisa tu malla curricular antes de inscribir 📋</p>
                   </div>
                 </div>
               </div>
@@ -471,18 +471,18 @@ export default function LandingPage() {
       <section id="caracteristicas" className="py-16 sm:py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <p className="text-marc-primary text-sm font-semibold uppercase tracking-wider mb-3">Características planificadas</p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4">Todo lo que ofrecerá MARC-IA</h2>
-            <p className="text-marc-text-muted max-w-xl mx-auto">Estamos diseñando una herramienta que hará tu vida universitaria más fácil con respuestas precisas y contextualizadas.</p>
+            <p className="text-marc-primary text-sm font-semibold uppercase tracking-wider mb-3">Características</p>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4">Todo lo que ofrece MARC-IA</h2>
+            <p className="text-marc-text-muted max-w-xl mx-auto">Una herramienta que hace tu vida universitaria más fácil con respuestas precisas y contextualizadas.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <FeatureCard icon={Brain} title="IA Conversacional" description="Ofrecerá respuestas naturales y contextuales gracias a modelos de lenguaje avanzados con tecnología RAG." delay={0} />
-            <FeatureCard icon={BookOpen} title="Info Académica" description="Permitirá consultar mallas curriculares, fechas de inscripción, calendario académico y más." delay={100} />
-            <FeatureCard icon={GraduationCap} title="Orientación Estudiantil" description="Brindará guía sobre trámites, becas, servicios estudiantiles y procesos administrativos de la PUCV." delay={200} />
-            <FeatureCard icon={Zap} title="Respuestas Inmediatas" description="Sin esperas ni filas. Se busca entregar la información en segundos, disponible 24/7." delay={300} />
-            <FeatureCard icon={Shield} title="Datos Oficiales" description="Utilizará información verificada directamente de fuentes institucionales oficiales de la PUCV." delay={400} />
-            <FeatureCard icon={MessageSquare} title="Chat Intuitivo" description="Contará con una interfaz de chat simple y familiar. Solo pregunta como lo harías con un compañero." delay={500} />
+            <FeatureCard icon={Brain} title="IA Conversacional" description="Entrega respuestas naturales y contextuales gracias a modelos de lenguaje avanzados con tecnología RAG." delay={0} />
+            <FeatureCard icon={BookOpen} title="Info Académica" description="Permite consultar mallas curriculares, fechas de inscripción, calendario académico y más." delay={100} />
+            <FeatureCard icon={GraduationCap} title="Orientación Estudiantil" description="Brinda guía sobre trámites, becas, servicios estudiantiles y procesos administrativos de la PUCV." delay={200} />
+            <FeatureCard icon={Zap} title="Respuestas Inmediatas" description="Sin esperas ni filas: la información llega en segundos, disponible 24/7." delay={300} />
+            <FeatureCard icon={Shield} title="Datos Oficiales" description="Utiliza información verificada directamente de fuentes institucionales oficiales de la PUCV." delay={400} />
+            <FeatureCard icon={MessageSquare} title="Chat Intuitivo" description="Cuenta con una interfaz de chat simple y familiar. Solo pregunta como lo harías con un compañero." delay={500} />
           </div>
         </div>
       </section>
@@ -491,15 +491,15 @@ export default function LandingPage() {
       <section id="como-funciona" className="py-16 sm:py-24 px-4 sm:px-6 bg-marc-surface-light/30">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
-            <p className="text-marc-accent text-sm font-semibold uppercase tracking-wider mb-3">Cómo funcionará</p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4">Será tan simple como conversar</h2>
+            <p className="text-marc-accent text-sm font-semibold uppercase tracking-wider mb-3">Cómo funciona</p>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4">Es tan simple como conversar</h2>
             <p className="text-marc-text-muted max-w-xl mx-auto">Tres pasos para obtener la información que necesites.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8">
-            <StepCard number="1" title="Inicia sesión" description="Accederás con tu cuenta institucional PUCV de forma segura y rápida." />
-            <StepCard number="2" title="Haz tu pregunta" description="Escribirás tu consulta en lenguaje natural, como si hablaras con un tutor." />
-            <StepCard number="3" title="Obtén tu respuesta" description="MARC-IA buscará en fuentes oficiales y te entregará una respuesta precisa al instante." />
+            <StepCard number="1" title="Inicia sesión" description="Accede con tu cuenta institucional PUCV de forma segura y rápida." />
+            <StepCard number="2" title="Haz tu pregunta" description="Escribe tu consulta en lenguaje natural, como si hablaras con un tutor." />
+            <StepCard number="3" title="Obtén tu respuesta" description="MARC-IA busca en fuentes oficiales y te entrega una respuesta precisa al instante." />
           </div>
         </div>
       </section>
@@ -510,10 +510,10 @@ export default function LandingPage() {
         <div className="max-w-3xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-marc-accent/10 border border-marc-accent/30 text-marc-accent text-sm font-medium mb-6">
             <CheckCircle size={16} />
-            En desarrollo para la comunidad PUCV
+            Hecho para la comunidad PUCV
           </div>
-          <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-white mb-6">Pronto estará disponible</h2>
-          <p className="text-marc-text-muted text-base sm:text-lg mb-8 sm:mb-10 max-w-xl mx-auto">Una nueva forma de acceder a información institucional está en camino. Inteligente, rápida y siempre disponible.</p>
+          <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-white mb-6">Ya puedes usar MARC-IA</h2>
+          <p className="text-marc-text-muted text-base sm:text-lg mb-8 sm:mb-10 max-w-xl mx-auto">Una nueva forma de acceder a información institucional: inteligente, rápida y siempre disponible.</p>
           <button onClick={handleActionClick}
             className="group px-10 py-4 rounded-2xl bg-gradient-to-r from-marc-primary to-marc-accent text-white font-semibold text-lg hover:shadow-2xl hover:shadow-marc-primary/30 transition-all duration-300 inline-flex items-center gap-2 cursor-pointer">
             {user ? 'Volver a MARC-IA' : 'Acceder a MARC-IA'}

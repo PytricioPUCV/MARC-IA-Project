@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '../lib/session';
+import { formatDateTime } from '../lib/format';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -167,8 +168,8 @@ export default function AdminDocsList({ token, onView, onEdit }) {
             <thead>
               <tr className="bg-marc-surface-light border-b border-marc-border">
                 <th className="text-left px-4 py-3 font-medium text-marc-text-muted">Nombre</th>
-                <th className="text-left px-4 py-3 font-medium text-marc-text-muted hidden sm:table-cell">Categoria</th>
-                <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Tamano</th>
+                <th className="text-left px-4 py-3 font-medium text-marc-text-muted hidden sm:table-cell">Categoría</th>
+                <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Tamaño</th>
                 <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Modificado</th>
                 <th className="text-right px-4 py-3 font-medium text-marc-text-muted">Acciones</th>
               </tr>
@@ -193,7 +194,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
                     {formatSize(doc.size)}
                   </td>
                   <td className="px-4 py-3 text-marc-text-muted text-right hidden md:table-cell text-xs">
-                    {doc.last_modified}
+                    {formatDateTime(doc.last_modified)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1.5">

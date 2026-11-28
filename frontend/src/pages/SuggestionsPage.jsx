@@ -79,7 +79,7 @@ export default function SuggestionsPage() {
         <div className="bg-marc-surface-card border border-marc-border/50 rounded-2xl p-6 md:p-8 shadow-xl">
           <h1 className="text-2xl font-bold text-white mb-2">Enviar sugerencia</h1>
           <p className="text-marc-text-muted mb-6 text-sm">
-            Ayúdanos a mejorar. Reporta novedades, averías o darnos sugerencias sobre cómo podemos mejorar MARC-IA y la universidad.
+            Ayúdanos a mejorar. Reporta novedades o averías, o danos sugerencias sobre cómo podemos mejorar MARC-IA y la universidad.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">

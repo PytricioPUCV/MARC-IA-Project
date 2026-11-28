@@ -161,7 +161,7 @@ def reindexar_chromadb():
             continue
     total_fragmentos = procesador.coleccion.count()
     return {
-        'message': f'Re-indexacion completada: {exitos} documentos procesados',
+        'message': f'Re-indexación completada: {exitos} documentos procesados',
         'documents_count': exitos,
         'fragments_count': total_fragmentos,
     }

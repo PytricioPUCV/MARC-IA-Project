@@ -572,7 +572,7 @@ async def chat_endpoint(
     except ImportError as e:
         raise HTTPException(
             status_code=503,
-            detail=f"Error cargando motor RAG: {e}. Asegurate de tener chromadb instalado."
+            detail=f"Error cargando motor RAG: {e}. Asegúrate de tener chromadb instalado."
         )
     except Exception as e:
         raise HTTPException(
