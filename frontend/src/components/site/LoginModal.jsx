@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import { AlertTriangle, LogIn, Shield, X } from 'lucide-react';
 import { useAuth } from '../../contexts/useAuth';
+import { useGoogleStatus } from '../../contexts/useGoogleStatus';
 import Logo from '../Logo';
-import PrivacyPolicy from '../PrivacyPolicy';
+import TextoPrivacidad from '../TextoPrivacidad';
 
 /* ─── Google Icon SVG ─── */
 function GoogleIcon() {
@@ -40,7 +41,7 @@ function PrivacyModal({ isOpen, onClose }) {
           <h2 id="privacy-modal-title" className="text-2xl font-bold text-ink">Política de privacidad</h2>
         </div>
 
-        <PrivacyPolicy linkTarget="_blank" />
+        <TextoPrivacidad linkTarget="_blank" />
 
         <div className="mt-8 pt-6 border-t border-line flex justify-end">
           <button onClick={onClose} className="site-btn site-btn--primary">
@@ -60,6 +61,11 @@ export default function LoginModal({ isOpen, onClose }) {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const estadoGoogle = useGoogleStatus();
+  const [clicSinGoogle, setClicSinGoogle] = useState(false);
+  const bloqueado = estadoGoogle === 'bloqueado';
+  // Un clic hecho antes de que cargara el script se pierde: se deja volver a intentar.
+  const conectando = isLoading && !bloqueado && !(clicSinGoogle && estadoGoogle === 'listo');
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -110,6 +116,7 @@ export default function LoginModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const handleGoogleLogin = () => {
+    setClicSinGoogle(estadoGoogle !== 'listo');
     setIsLoading(true);
     setError(null);
     googleLogin();
@@ -177,16 +184,28 @@ export default function LoginModal({ isOpen, onClose }) {
           , sin iniciar sesión.
         </p>
 
+        {bloqueado && (
+          <div id="google-bloqueado" role="alert" className="mb-4 flex items-start gap-2 p-3 rounded-md bg-warning-soft border border-warning/40 text-warning text-xs leading-relaxed">
+            <AlertTriangle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <p>
+              No pudimos cargar el inicio de sesión de Google. Puede estar bloqueándolo una extensión,
+              tu navegador (por ejemplo, Brave Shields) o tu red. Permite{' '}
+              <strong>accounts.google.com</strong> y recarga la página.
+            </p>
+          </div>
+        )}
+
         {/* Google OAuth Button */}
         <button
           onClick={handleGoogleLogin}
-          disabled={isLoading || !termsAccepted}
-          className={`w-full flex items-center justify-center gap-3 px-6 py-3.5 rounded-md font-bold text-sm ${!termsAccepted
+          disabled={conectando || !termsAccepted || bloqueado}
+          aria-describedby={bloqueado ? 'google-bloqueado' : undefined}
+          className={`w-full flex items-center justify-center gap-3 px-6 py-3.5 rounded-md font-bold text-sm ${!termsAccepted || bloqueado
             ? 'bg-surface text-ink-soft border border-line cursor-not-allowed opacity-70'
             : 'bg-google text-google-ink border border-line-strong hover:bg-google-hover cursor-pointer'
             }`}
         >
-          {isLoading ? (
+          {conectando ? (
             <span className="inline-flex items-center gap-2">
               <span className="w-4 h-4 border-2 border-line border-t-link rounded-full animate-spin" />
               Conectando...

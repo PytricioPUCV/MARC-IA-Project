@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { GoogleOAuthProvider } from '@react-oauth/google';
+import GoogleProvider from './contexts/GoogleProvider';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './contexts/useAuth';
 import PrivateRoute from './components/PrivateRoute';
@@ -40,7 +40,7 @@ function PublicRoute({ children }) {
 /* ─── App ───────────────────────────────── */
 function App() {
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+    <GoogleProvider clientId={GOOGLE_CLIENT_ID}>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -129,7 +129,7 @@ function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
-    </GoogleOAuthProvider>
+    </GoogleProvider>
   );
 }
 

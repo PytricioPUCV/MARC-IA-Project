@@ -30,7 +30,8 @@ async function esperarCierreDeSesion() {
   await waitFor(() => expect(window.location.pathname).toBe('/'));
   expect(localStorage.getItem('marc-ia-token')).toBeNull();
   expect(localStorage.getItem('marc-ia-user')).toBeNull();
-  expect(screen.getAllByRole('button', { name: 'Iniciar sesión' }).length).toBeGreaterThan(0);
+  // La URL cambia antes de que la portada se pinte: hay que esperar el botón.
+  expect((await screen.findAllByRole('button', { name: 'Iniciar sesión' })).length).toBeGreaterThan(0);
 }
 
 beforeEach(() => {

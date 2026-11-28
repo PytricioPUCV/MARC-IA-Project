@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom';
 /**
  * Texto de la política de privacidad, igual en la ventana del inicio de sesión
  * y en /privacidad. `linkTarget` permite abrir los enlaces en otra pestaña.
+ *
+ * No renombrar a PrivacyPolicy: los bloqueadores cortan `/privacypolicy.js`
+ * y la app queda en blanco en desarrollo (ver bloqueadores.test.js).
  */
-export default function PrivacyPolicy({ linkTarget }) {
+export default function TextoPrivacidad({ linkTarget }) {
   return (
     <div className="space-y-5 text-ink-soft text-sm leading-relaxed pr-2">
       <p className="bg-link/10 border border-link/40 p-4 rounded-xl text-link">
