@@ -481,7 +481,7 @@ async def chat_endpoint(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Recibe una consulta y responde usando RAG con ChromaDB + Gemini.
+    """Recibe una consulta y responde usando RAG con ChromaDB + DeepSeek.
     Registra cada consulta en chat_logs para analíticas."""
     try:
         # 1. Manejo de sesión
