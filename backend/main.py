@@ -669,7 +669,6 @@ Estado del reporte: Aprobado
 Tipo de información: Reporte de infraestructura validado por administrador
 Fecha de creación del reporte: {suggestion.created_at.strftime('%Y-%m-%d %H:%M') if suggestion.created_at else 'Desconocida'}
 Fecha de validación: {now.strftime('%Y-%m-%d %H:%M')}
-Validado por: {admin_user.email}
 
 ## Descripción validada
 
