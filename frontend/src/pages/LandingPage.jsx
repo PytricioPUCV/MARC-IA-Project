@@ -89,7 +89,7 @@ function PrivacyModal({ isOpen, onClose }) {
               <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
               4. Derechos ARCOP
             </h3>
-            <p>Como titular de los datos, tienes derecho a solicitar el <strong>Acceso, Rectificación, Cancelación, Oposición y Portabilidad</strong>. Puedes eliminar tu cuenta en cualquier momento desde tu perfil: se borran tus conversaciones, el registro de tus consultas, tus calificaciones y tus sugerencias. El texto de las sugerencias que un administrador ya aprobó permanece en la base de conocimiento, sin tu nombre ni tu correo. Las solicitudes de cotización se conservan. Para ejercer los demás derechos, contacta al soporte.</p>
+            <p>Como titular de los datos, tienes derecho a solicitar el <strong>Acceso, Rectificación, Cancelación, Oposición y Portabilidad</strong>. Puedes eliminar tu cuenta en cualquier momento desde tu perfil: se borran tus conversaciones, el registro de tus consultas, tus calificaciones y tus sugerencias. El texto de las sugerencias que un administrador ya aprobó permanece en la base de conocimiento, sin tu nombre ni tu correo. Las solicitudes de cotización se conservan. Para ejercer los demás derechos, envía una solicitud desde <Link to="/suggestions" target="_blank" className="text-link font-medium underline underline-offset-2">Sugerencias y reportes</Link>, disponible al iniciar sesión.</p>
           </div>
 
           <div>
