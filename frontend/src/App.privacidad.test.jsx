@@ -18,7 +18,7 @@ afterEach(() => {
 describe('política de privacidad', () => {
   function abrirPolitica() {
     const { container } = abrir('/');
-    fireEvent.click(screen.getByRole('button', { name: /Comenzar ahora/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
     fireEvent.click(screen.getByRole('button', { name: /Política de Privacidad/ }));
     return container.textContent;
   }

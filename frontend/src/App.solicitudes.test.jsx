@@ -81,7 +81,7 @@ describe('accesos', () => {
 
   it('quien no acepta la política encuentra el formulario en el inicio de sesión', () => {
     abrir('/');
-    fireEvent.click(screen.getByRole('button', { name: /Comenzar ahora/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
     expect(screen.getByRole('checkbox').checked).toBe(false);
     expect(enlaces('Envía una solicitud de privacidad')).toEqual(['/privacidad/solicitud']);

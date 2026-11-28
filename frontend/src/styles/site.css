@@ -1,0 +1,423 @@
+/* ═══════════════════════════════════════════
+   PÁGINAS PÚBLICAS — inicio y cotización
+   ═══════════════════════════════════════════ */
+
+.site {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+}
+
+.site-wrap {
+  width: 100%;
+  max-width: 72.5rem;
+  margin: 0 auto;
+  padding-inline: 1.25rem;
+}
+
+/* ── Cabecera ── */
+.site-header {
+  position: relative;
+  z-index: 40;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.site-header .site-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 4.75rem;
+}
+
+.site-nav {
+  display: none;
+  gap: 1.75rem;
+  margin-left: auto;
+}
+
+.site-nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.site-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* ── Botones ── */
+.site-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.site-btn--primary {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+
+.site-btn--primary:hover {
+  filter: brightness(1.12);
+}
+
+.site-btn--plain {
+  border-color: var(--c-line-strong);
+  color: var(--c-ink);
+  background: transparent;
+}
+
+.site-btn--plain:hover {
+  background: var(--c-surface);
+}
+
+/* ── Portada ── */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  padding-top: 2.5rem;
+  padding-bottom: 3.5rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 6.2vw, 4.9rem);
+  font-weight: 700;
+  line-height: 0.98;
+}
+
+.page-intro {
+  padding-top: 3rem;
+  padding-bottom: 3.5rem;
+}
+
+.page-intro h1 {
+  max-width: 18ch;
+  font-size: clamp(2.4rem, 5vw, 3.8rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lead {
+  max-width: 52ch;
+  margin-top: 1.4rem;
+  font-size: 1.2rem;
+  color: var(--c-ink-soft);
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.hero-note {
+  margin-top: 0.9rem;
+  font-size: 0.92rem;
+  color: var(--c-ink-soft);
+}
+
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+  padding: 1.25rem;
+  border-radius: 10px;
+  background: var(--c-surface);
+}
+
+.demo .answer p + p {
+  margin-top: 0.6rem;
+}
+
+.demo .building-card {
+  max-width: 26rem;
+}
+
+.demo .building-card img {
+  aspect-ratio: 16 / 10;
+  object-position: 50% 42%;
+}
+
+.place-name small {
+  display: block;
+  color: var(--c-on-plate-soft);
+}
+
+.demo-sources-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* ── Secciones ── */
+.site-block {
+  padding: 3.5rem 0;
+  border-top: 1px solid var(--c-line);
+}
+
+.site-block h2 {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.site-intro {
+  max-width: 60ch;
+  margin-top: 0.7rem;
+  color: var(--c-ink-soft);
+}
+
+/* Directorio en filas, como el tablero de un edificio */
+.directory {
+  margin-top: 2.2rem;
+  border-top: 1px solid var(--c-line);
+}
+
+.directory li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.directory :is(h2, h3) {
+  padding-left: 0.85rem;
+  border-left: 5px solid var(--c-gold);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.directory p {
+  color: var(--c-ink-soft);
+}
+
+.directory q {
+  display: block;
+  font-size: 1.1rem;
+  color: var(--c-ink);
+  quotes: '“' '”';
+}
+
+.directory--plans button {
+  justify-self: start;
+}
+
+/* Los pasos son una secuencia: se unen con una ruta */
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 2.5rem;
+  counter-reset: paso;
+}
+
+.route li {
+  position: relative;
+  padding-left: 3.6rem;
+  counter-increment: paso;
+}
+
+.route li::before {
+  content: counter(paso);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 4px;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.route h3 {
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.route p {
+  max-width: 32ch;
+  color: var(--c-ink-soft);
+}
+
+.included {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  margin-top: 1.75rem;
+}
+
+.included li {
+  padding-left: 0.85rem;
+  border-left: 3px solid var(--c-gold);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.example {
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--c-surface);
+}
+
+.example-notice {
+  padding: 0.7rem 1.25rem;
+  border-bottom: 3px solid var(--c-gold);
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  font-weight: 700;
+}
+
+.example .answer {
+  margin: 1.25rem;
+}
+
+/* ── Cierre con foto ── */
+.closing {
+  border-top: 0;
+  background: var(--c-surface);
+}
+
+.closing .site-btn--plain:hover {
+  background: var(--c-canvas);
+}
+
+/* La foto mide 500 px: no se agranda más allá de eso. */
+.closing figure {
+  width: 100%;
+  max-width: 31.25rem;
+  margin: 0;
+}
+
+.closing img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px 4px 0 0;
+  object-fit: cover;
+}
+
+.closing figcaption {
+  padding: 0.8rem 1rem;
+  border-bottom: 5px solid var(--c-gold);
+  border-radius: 0 0 4px 4px;
+  background: var(--c-plate);
+  color: var(--c-on-plate);
+  font-size: 0.95rem;
+}
+
+/* ── Pie ── */
+.site-footer {
+  padding: 2.2rem 0;
+  border-top: 1px solid var(--c-line);
+  font-size: 0.92rem;
+  color: var(--c-ink-soft);
+}
+
+.site-footer .site-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.site-footer p {
+  flex: 1 1 18rem;
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+@media (min-width: 860px) {
+  .site-nav {
+    display: flex;
+  }
+
+  .site-nav + .site-actions {
+    margin-left: 0;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 4rem;
+    padding-top: 4.5rem;
+    padding-bottom: 5rem;
+  }
+
+  .site-block {
+    padding: 4.5rem 0;
+  }
+
+  .directory li {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1.5rem;
+    align-items: baseline;
+  }
+
+  .directory--plans li {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    align-items: center;
+  }
+
+  .route {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .route li {
+    padding: 3.6rem 2rem 0 0;
+  }
+
+  .route li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 1.15rem;
+    left: 3.25rem;
+    right: 0.75rem;
+    border-top: 3px dashed var(--c-gold);
+  }
+
+  .included {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4rem;
+  }
+
+  .closing figure {
+    justify-self: end;
+  }
+
+  .site-footer nav {
+    margin-left: auto;
+  }
+}

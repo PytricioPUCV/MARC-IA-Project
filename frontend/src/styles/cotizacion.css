@@ -1,179 +1,6 @@
 /* ═══════════════════════════════════════════
-   COTIZACIÓN PAGE — Plans & Forms
+   COTIZACIÓN — Formulario y resultado
    ═══════════════════════════════════════════ */
-
-/* ── Plan Grid ── */
-.plan-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  align-items: stretch;
-}
-
-@media (min-width: 768px) {
-  .plan-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
-  }
-}
-
-/* ── Plan Card ── */
-.plan-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  border-radius: 1.25rem;
-  padding: 1.75rem;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.plan-card:hover {
-  border-color: color-mix(in srgb, var(--c-link) 50%, transparent);
-  transform: translateY(-4px);
-  box-shadow:
-    0 20px 40px -12px var(--c-shadow),
-    0 0 0 1px color-mix(in srgb, var(--c-link) 15%, transparent);
-}
-
-.plan-card--featured {
-  border-color: color-mix(in srgb, var(--c-link) 60%, transparent);
-  background: var(--c-surface);
-  box-shadow: none;
-}
-
-@media (min-width: 768px) {
-  .plan-card--featured {
-    transform: scale(1.04);
-    z-index: 2;
-  }
-
-  .plan-card--featured:hover {
-    transform: scale(1.04) translateY(-4px);
-  }
-}
-
-.plan-card-badge {
-  position: absolute;
-  top: -0.625rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 1rem;
-  border-radius: 9999px;
-  background: var(--c-primary);
-  color: var(--c-on-primary);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  box-shadow: none;
-}
-
-.plan-card-header {
-  text-align: center;
-  margin-bottom: 1.25rem;
-}
-
-.plan-card-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 1rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 8px 20px -4px var(--c-shadow);
-}
-
-.plan-card-title {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--c-ink);
-  margin: 0 0 0.25rem;
-}
-
-.plan-card-tagline {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--c-ink-soft);
-  margin-bottom: 0.5rem;
-}
-
-.plan-card-desc {
-  font-size: 0.8125rem;
-  color: var(--c-ink-soft);
-  line-height: 1.5;
-  margin: 0;
-}
-
-/* ── Plan Features ── */
-.plan-card-features {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1.5rem;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-.plan-card-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--c-ink-soft);
-  line-height: 1.4;
-}
-
-.plan-card-check {
-  color: var(--c-success);
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-/* ── Plan Button ── */
-.plan-card-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.875rem;
-  border: 1px solid var(--c-line-strong);
-  background: transparent;
-  color: var(--c-ink);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.25s;
-}
-
-.plan-card-btn:hover {
-  border-color: var(--c-link);
-  color: var(--c-ink);
-  background: color-mix(in srgb, var(--c-link) 10%, transparent);
-  box-shadow: none;
-}
-
-.plan-card-btn--featured {
-  border: none;
-  background: var(--c-primary);
-  color: var(--c-on-primary);
-  box-shadow: none;
-}
-
-.plan-card-btn--featured:hover {
-  box-shadow: none;
-  transform: translateY(-1px);
-}
 
 /* ═══════════════════════════════════════════
    COTIZACIÓN — Contact Modal
@@ -188,8 +15,6 @@
   justify-content: center;
   padding: 1rem;
   background: var(--c-scrim);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   animation: fade-in 0.2s ease-out;
 }
 
@@ -201,7 +26,7 @@
   overflow-y: auto;
   background: var(--c-raised);
   border: 1px solid var(--c-line);
-  border-radius: 1.5rem;
+  border-radius: 10px;
   padding: 2rem 1.75rem 1.75rem;
   animation: slide-up 0.3s ease-out;
   box-shadow: 0 25px 50px -12px var(--c-shadow);
@@ -225,13 +50,12 @@
 .cotizacion-input {
   width: 100%;
   padding: 0.625rem 0.875rem;
-  border-radius: 0.75rem;
+  border-radius: 6px;
   border: 1px solid var(--c-line-strong);
   background: var(--c-canvas);
   color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: 0.875rem;
-  outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
   box-sizing: border-box;
 }
@@ -251,7 +75,7 @@
   align-items: flex-start;
   gap: 0.5rem;
   padding: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--c-link) 6%, transparent);
   border: 1px solid color-mix(in srgb, var(--c-link) 15%, transparent);
 }
@@ -262,7 +86,7 @@
   justify-content: center;
   width: 100%;
   padding: 0.75rem 1.5rem;
-  border-radius: 0.875rem;
+  border-radius: 6px;
   border: none;
   background: var(--c-primary);
   color: var(--c-on-primary);
@@ -293,7 +117,7 @@
   text-align: center;
   background: var(--c-surface);
   border: 1px solid var(--c-line);
-  border-radius: 1.5rem;
+  border-radius: 10px;
   padding: 2.5rem 2rem;
   box-shadow: 0 20px 40px -12px var(--c-shadow);
 }

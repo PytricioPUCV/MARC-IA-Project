@@ -30,7 +30,7 @@ async function esperarCierreDeSesion() {
   await waitFor(() => expect(window.location.pathname).toBe('/'));
   expect(localStorage.getItem('marc-ia-token')).toBeNull();
   expect(localStorage.getItem('marc-ia-user')).toBeNull();
-  expect(screen.getAllByRole('button', { name: 'Iniciar Sesión' }).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('button', { name: 'Iniciar sesión' }).length).toBeGreaterThan(0);
 }
 
 beforeEach(() => {
