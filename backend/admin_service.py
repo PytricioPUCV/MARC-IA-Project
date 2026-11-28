@@ -86,10 +86,13 @@ def leer_documento(ruta_relativa):
     }
 
 
-def escribir_documento(ruta_relativa, contenido, solo_crear=False):
+def escribir_documento(ruta_relativa, contenido, solo_crear=False,
+                       solo_actualizar=False):
     ruta_abs = _validar_ruta_segura(ruta_relativa)
     if solo_crear and os.path.exists(ruta_abs):
         raise FileExistsError(f'El documento ya existe: {ruta_relativa}')
+    if solo_actualizar and not os.path.isfile(ruta_abs):
+        raise FileNotFoundError(f'Documento no encontrado: {ruta_relativa}')
     os.makedirs(os.path.dirname(ruta_abs), exist_ok=True)
     with open(ruta_abs, 'w', encoding='utf-8') as f:
         f.write(contenido)

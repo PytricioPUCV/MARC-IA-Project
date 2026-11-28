@@ -277,13 +277,14 @@ def test_actualizar_con_contenido_vacio(client, como_admin):
     assert respuesta.status_code == 422
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: PUT crea el documento si no existe, en lugar de responder 404",
-)
-def test_actualizar_documento_inexistente_responde_404(client, como_admin):
-    respuesta = client.put("/api/admin/documents/no.md", json={"content": "x"})
+def test_actualizar_documento_inexistente_responde_404(
+    client, como_admin, carpeta_documentos
+):
+    respuesta = client.put(
+        "/api/admin/documents/nueva/no.md", json={"content": "x"}
+    )
     assert respuesta.status_code == 404
+    assert list(carpeta_documentos.iterdir()) == []
 
 
 @pytest.mark.parametrize("query", ["page=0", "limit=0", "limit=101", "page=abc"])

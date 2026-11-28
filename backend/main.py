@@ -873,7 +873,7 @@ async def admin_create_document(file: UploadFile = File(...)):
 async def admin_update_document(path: str, body: DocumentUpdate):
     """Actualiza el contenido de un documento Markdown existente."""
     try:
-        result = svc_escribir(path, body.content, solo_crear=False)
+        result = svc_escribir(path, body.content, solo_actualizar=True)
         return result
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail=f"Documento no encontrado: {path}")
