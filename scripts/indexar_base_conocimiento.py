@@ -117,7 +117,7 @@ def main():
                 continue
             
             # Agregar metadata de categoria al contenido para mejor contexto
-            contenido_con_contexto = f'[Categoria: {categoria}]\\n\\n{contenido}' if categoria else contenido
+            contenido_con_contexto = f'[Categoria: {categoria}]\n\n{contenido}' if categoria else contenido
             
             # Indexar
             procesador.agregar_documento(titulo, contenido_con_contexto)

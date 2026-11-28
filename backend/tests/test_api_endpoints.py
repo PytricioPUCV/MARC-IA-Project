@@ -223,17 +223,17 @@ def test_rechazar_sugerencia_inexistente(client, como_admin, db):
     assert respuesta.status_code == 404
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: una sugerencia Rechazada todavía puede aprobarse y publicarse",
-)
 def test_no_se_puede_aprobar_una_sugerencia_rechazada(
-    client, como_admin, db, reindexado
+    client, como_admin, db, reindexado, carpeta_documentos
 ):
     rechazada = sugerencia("Rechazada")
     db.queue(rechazada)
-    client.patch(f"/api/admin/suggestions/{rechazada.id}/approve")
+    respuesta = client.patch(f"/api/admin/suggestions/{rechazada.id}/approve")
+    assert respuesta.status_code == 409
     assert rechazada.status == "Rechazada"
+    assert list(carpeta_documentos.iterdir()) == []
+    assert reindexado == []
+    assert db.commits == 0
 
 
 # ── Documentos (admin) ──
@@ -277,13 +277,14 @@ def test_actualizar_con_contenido_vacio(client, como_admin):
     assert respuesta.status_code == 422
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: PUT crea el documento si no existe, en lugar de responder 404",
-)
-def test_actualizar_documento_inexistente_responde_404(client, como_admin):
-    respuesta = client.put("/api/admin/documents/no.md", json={"content": "x"})
+def test_actualizar_documento_inexistente_responde_404(
+    client, como_admin, carpeta_documentos
+):
+    respuesta = client.put(
+        "/api/admin/documents/nueva/no.md", json={"content": "x"}
+    )
     assert respuesta.status_code == 404
+    assert list(carpeta_documentos.iterdir()) == []
 
 
 @pytest.mark.parametrize("query", ["page=0", "limit=0", "limit=101", "page=abc"])
@@ -355,6 +356,13 @@ def test_cotizacion_con_plan_invalido(client, flow):
     assert flow["ordenes"] == []
 
 
+def test_cotizacion_con_email_invalido_no_llega_a_flow(client, db, flow):
+    datos = {**COTIZACION, "contact_email": "no-es-un-correo"}
+    assert client.post("/api/cotizacion", json=datos).status_code == 422
+    assert flow["ordenes"] == []
+    assert db.added == []
+
+
 def test_cotizacion_devuelve_url_de_pago(client, db, flow):
     respuesta = client.post("/api/cotizacion", json=COTIZACION)
     assert respuesta.status_code == 200
@@ -412,16 +420,27 @@ def test_callbacks_de_flow_exigen_token(client, ruta):
     assert client.post(ruta, data={}).status_code == 422
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: el admin puede guardar cualquier texto como estado de cotización",
-)
-def test_estado_de_cotizacion_arbitrario_es_rechazado(client, como_admin, db):
-    db.queue(
-        QuotationRequest(id=uuid.uuid4(), plan_name="alto", request_status="pagada")
-    )
+@pytest.mark.parametrize("estado", ["cualquier-cosa", "", "Pagada"])
+def test_estado_de_cotizacion_arbitrario_es_rechazado(
+    client, como_admin, db, estado
+):
     respuesta = client.patch(
         f"/api/admin/cotizaciones/{uuid.uuid4()}/estado",
-        json={"status": "cualquier-cosa"},
+        json={"status": estado},
     )
     assert respuesta.status_code == 422
+    assert db.commits == 0
+
+
+@pytest.mark.parametrize(
+    "estado", ["pendiente", "pagada", "contactada", "cancelada"]
+)
+def test_estado_de_cotizacion_valido_se_guarda(client, como_admin, db, estado):
+    cotizacion = QuotationRequest(id=uuid.uuid4(), plan_name="alto")
+    db.queue(cotizacion)
+    respuesta = client.patch(
+        f"/api/admin/cotizaciones/{cotizacion.id}/estado",
+        json={"status": estado},
+    )
+    assert respuesta.status_code == 200
+    assert cotizacion.request_status == estado

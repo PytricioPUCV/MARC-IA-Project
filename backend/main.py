@@ -51,7 +51,7 @@ if path_default:
 from database import get_db, init_db  # noqa: E402
 from models import User, ChatLog, Feedback, ChatSession, Message, Suggestion, QuotationRequest, InstitutionNotification, UserNotificationStatus  # noqa: E402
 from suggestion_schemas import SuggestionCreate, SuggestionResponse, SuggestionUpdateStatus
-from quotation_schemas import QuotationCreateRequest
+from quotation_schemas import EstadoCotizacion, QuotationCreateRequest
 
 logger = logging.getLogger("marc-ia")
 
@@ -91,7 +91,7 @@ app.add_middleware(
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 JWT_SECRET = os.getenv("JWT_SECRET", secrets.token_hex(32))
 ALLOWED_DOMAINS = [d.strip() for d in os.getenv("ALLOWED_DOMAIN", "pucv.cl,mail.pucv.cl").split(",")]
-ADMIN_EMAILS = os.getenv("ADMIN_EMAILS", "").split(",") if os.getenv("ADMIN_EMAILS") else []
+ADMIN_EMAILS = [e.strip() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()]
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
 # ── Flow SDK / Config ──
@@ -651,6 +651,12 @@ async def approve_suggestion(
             }
         }
 
+    if suggestion.status != "Pendiente":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Solo se pueden aprobar sugerencias pendientes (estado actual: {suggestion.status})",
+        )
+
     from admin_service import escribir_documento as svc_escribir, reindexar_chromadb as svc_reindexar
 
     # 1. Generar Markdown
@@ -873,7 +879,7 @@ async def admin_create_document(file: UploadFile = File(...)):
 async def admin_update_document(path: str, body: DocumentUpdate):
     """Actualiza el contenido de un documento Markdown existente."""
     try:
-        result = svc_escribir(path, body.content, solo_crear=False)
+        result = svc_escribir(path, body.content, solo_actualizar=True)
         return result
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail=f"Documento no encontrado: {path}")
@@ -1527,7 +1533,7 @@ async def admin_contactar_cotizacion(
 
 
 class CotizacionStatusUpdate(BaseModel):
-    status: str
+    status: EstadoCotizacion
 
 
 @app.patch(

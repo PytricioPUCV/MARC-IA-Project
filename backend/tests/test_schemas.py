@@ -111,12 +111,13 @@ def test_cotizacion_respeta_limites_de_longitud(campo, valor):
         QuotationCreateRequest(**{**COTIZACION_VALIDA, campo: valor})
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: contact_email es str (EmailStr se importa pero no se usa)",
+@pytest.mark.parametrize(
+    "email",
+    ["esto-no-es-un-correo", "ana@", "@institucion.cl", "ana@sinpunto",
+     "ana perez@institucion.cl"],
 )
-def test_cotizacion_rechaza_email_con_formato_invalido():
-    data = {**COTIZACION_VALIDA, "contact_email": "esto-no-es-un-correo"}
+def test_cotizacion_rechaza_email_con_formato_invalido(email):
+    data = {**COTIZACION_VALIDA, "contact_email": email}
     with pytest.raises(ValidationError):
         QuotationCreateRequest(**data)
 

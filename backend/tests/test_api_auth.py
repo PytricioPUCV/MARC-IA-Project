@@ -182,10 +182,6 @@ def test_login_con_bd_caida(client, google, db):
     assert db.rollbacks == 1
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: ADMIN_EMAILS no recorta espacios (ALLOWED_DOMAIN sí)",
-)
 def test_admin_emails_tolera_espacios_tras_la_coma():
     # La variable se interpreta al importar, por eso se usa otro proceso.
     codigo = (
