@@ -164,3 +164,6 @@ chroma_db_v2/
 # Respaldos y bases de datos locales
 *.bak
 *.db
+
+# Reportes validados: los genera la app e incluyen el correo de quien valida
+99_Reportes_Validados/
