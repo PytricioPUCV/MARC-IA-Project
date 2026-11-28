@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   X, ArrowRight, Building2, Server, Database,
-  CheckCircle, Shield, Zap, Users, ChevronRight,
+  CheckCircle, Shield, ChevronRight,
   Sparkles, Mail, Phone, User, Landmark, Loader2
 } from 'lucide-react';
 import Logo from '../components/Logo';
@@ -11,53 +11,36 @@ import ThemeToggle from '../components/ThemeToggle';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 /* ─── Plan Data ─── */
+// Funciones que existen en la aplicación. Los planes solo se distinguen por el
+// volumen documental al que apuntan: el código no aplica límites por plan.
+const INCLUDED_FEATURES = [
+  'Chat que responde a partir de los documentos de tu institución y muestra sus fuentes',
+  'Panel para subir, editar y eliminar documentos',
+  'Re-indexación de la base de conocimiento desde el panel',
+  'Analíticas de consultas, respuestas fallidas y calificaciones',
+  'Sugerencias y reportes de usuarios, con validación del administrador',
+  'Acceso con cuentas Google del dominio institucional',
+  'Preferencia de movilidad reducida',
+];
+
 const PLANS = [
   {
     id: 'pequeño',
     name: 'Plan Pequeño',
     icon: Server,
     description: 'Orientado a instituciones con bajo volumen documental.',
-    tagline: 'Ideal para comenzar',
-    features: [
-      'Capacidad reducida de almacenamiento RAG',
-      'Hasta 50 documentos indexados',
-      'Soporte por correo electrónico',
-      'Actualizaciones mensuales de la base de conocimiento',
-      '1 usuario administrador',
-    ],
   },
   {
     id: 'mediano',
     name: 'Plan Mediano',
     icon: Database,
     description: 'Orientado a instituciones con volumen documental intermedio.',
-    tagline: 'Más popular',
-    featured: true,
-    features: [
-      'Capacidad media de almacenamiento RAG',
-      'Hasta 100 documentos indexados',
-      'Soporte prioritario por correo y chat',
-      'Actualizaciones semanales de la base de conocimiento',
-      'Hasta 5 usuarios administradores',
-      'Analíticas de uso básicas',
-    ],
   },
   {
     id: 'alto',
     name: 'Plan Alto',
     icon: Building2,
     description: 'Orientado a instituciones con alto volumen documental.',
-    tagline: 'Máxima capacidad',
-    features: [
-      'Mayor capacidad de almacenamiento RAG',
-      'Hasta 500 documentos indexados',
-      'Soporte dedicado 24/7',
-      'Actualizaciones en tiempo real',
-      'Usuarios administradores ilimitados',
-      'Analíticas avanzadas y reportes',
-      'Personalización de marca y dominio',
-      'API de integración',
-    ],
   },
 ];
 
@@ -254,37 +237,18 @@ function PlanCard({ plan, onSelect }) {
   const Icon = plan.icon;
 
   return (
-    <div className={`plan-card ${plan.featured ? 'plan-card--featured' : ''}`}>
-      {plan.featured && (
-        <div className="plan-card-badge">
-          <Sparkles size={12} />
-          {plan.tagline}
-        </div>
-      )}
-
+    <div className="plan-card">
       <div className="plan-card-header">
         <div className="plan-card-icon bg-primary">
           <Icon size={28} className="text-on-primary" />
         </div>
         <h3 className="plan-card-title">{plan.name}</h3>
-        {!plan.featured && (
-          <span className="plan-card-tagline">{plan.tagline}</span>
-        )}
         <p className="plan-card-desc">{plan.description}</p>
       </div>
 
-      <ul className="plan-card-features">
-        {plan.features.map((feature, i) => (
-          <li key={i} className="plan-card-feature">
-            <CheckCircle size={16} className="plan-card-check" />
-            <span>{feature}</span>
-          </li>
-        ))}
-      </ul>
-
       <button
         onClick={() => onSelect(plan)}
-        className={`plan-card-btn ${plan.featured ? 'plan-card-btn--featured' : ''}`}
+        className="plan-card-btn"
       >
         Solicitar cotización
         <ArrowRight size={16} />
@@ -351,20 +315,10 @@ export default function CotizacionPage() {
             nuestro equipo se pondrá en contacto contigo para una cotización personalizada.
           </p>
 
-          <div className="flex items-center justify-center gap-6 text-sm text-ink-soft">
-            <span className="flex items-center gap-1.5">
-              <Shield size={14} className="text-success" />
-              Pago seguro
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Zap size={14} className="text-link" />
-              Respuesta rápida
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Users size={14} className="text-link" />
-              Soporte dedicado
-            </span>
-          </div>
+          <p className="flex items-center justify-center gap-1.5 text-sm text-ink-soft">
+            <Shield size={14} className="text-success" />
+            Pago a través de Flow
+          </p>
         </div>
       </section>
 
@@ -379,6 +333,18 @@ export default function CotizacionPage() {
                 onSelect={handleSelectPlan}
               />
             ))}
+          </div>
+
+          <div className="mt-10 max-w-3xl mx-auto">
+            <h2 className="text-xl font-bold text-ink mb-4 text-center">Todos los planes incluyen</h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {INCLUDED_FEATURES.map((feature) => (
+                <li key={feature} className="plan-card-feature">
+                  <CheckCircle size={16} className="plan-card-check" />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
