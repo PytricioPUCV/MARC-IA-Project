@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Brain, CheckCircle, Clock, XCircle, AlertTriangle,
+  CheckCircle, Clock, XCircle, AlertTriangle,
   ArrowLeft, ArrowRight, Loader2
 } from 'lucide-react';
+import Logo from '../components/Logo';
+import ThemeToggle from '../components/ThemeToggle';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -13,37 +15,37 @@ const STATUS_CONFIG = {
     icon: CheckCircle,
     title: '¡Solicitud registrada exitosamente!',
     description: 'Tu pago fue procesado correctamente. El equipo de MARC-IA revisará tu solicitud y se pondrá en contacto contigo a la brevedad.',
-    color: 'text-marc-success',
-    bgColor: 'bg-marc-success/10',
-    borderColor: 'border-marc-success/30',
-    iconBg: 'from-emerald-500 to-green-600',
+    color: 'text-success',
+    bgColor: 'bg-success-soft',
+    borderColor: 'border-success/40',
+    iconBg: 'bg-success',
   },
   pending: {
     icon: Clock,
     title: 'Pago en proceso',
     description: 'Tu pago está siendo procesado. Te notificaremos cuando se confirme. Tu solicitud quedará habilitada una vez aprobado el pago.',
-    color: 'text-amber-400',
-    bgColor: 'bg-amber-500/10',
-    borderColor: 'border-amber-500/30',
-    iconBg: 'from-amber-400 to-orange-500',
+    color: 'text-warning',
+    bgColor: 'bg-warning-soft',
+    borderColor: 'border-warning/40',
+    iconBg: 'bg-warning',
   },
   rejected: {
     icon: XCircle,
     title: 'Pago no completado',
     description: 'El pago no pudo ser procesado. Esto puede deberse a fondos insuficientes, datos incorrectos o una cancelación. Puedes intentar nuevamente.',
-    color: 'text-red-400',
-    bgColor: 'bg-red-500/10',
-    borderColor: 'border-red-500/30',
-    iconBg: 'from-red-500 to-rose-600',
+    color: 'text-danger',
+    bgColor: 'bg-danger-soft',
+    borderColor: 'border-danger/40',
+    iconBg: 'bg-danger',
   },
   unknown: {
     icon: AlertTriangle,
     title: 'Estado desconocido',
     description: 'No pudimos determinar el estado de tu pago. Si realizaste el pago, no te preocupes: nuestro sistema lo verificará automáticamente.',
-    color: 'text-marc-text-muted',
-    bgColor: 'bg-marc-surface-light',
-    borderColor: 'border-marc-border',
-    iconBg: 'from-gray-500 to-gray-600',
+    color: 'text-ink-soft',
+    bgColor: 'bg-surface',
+    borderColor: 'border-line',
+    iconBg: 'bg-ink-soft',
   },
 };
 
@@ -87,16 +89,14 @@ export default function CotizacionResultPage() {
   }, [token]);
 
   return (
-    <div className="min-h-[100dvh] bg-marc-surface text-white flex flex-col">
+    <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col">
       {/* Navbar */}
-      <nav className="sticky top-0 z-40 bg-marc-surface/90 backdrop-blur-xl border-b border-marc-border/50">
+      <nav className="sticky top-0 z-40 bg-canvas backdrop-blur-xl border-b border-line">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-marc-primary to-marc-accent flex items-center justify-center group-hover:shadow-lg group-hover:shadow-marc-primary/30 transition-all">
-              <Brain size={22} className="text-white" />
-            </div>
-            <span className="text-xl font-bold text-white">MARC-<span className="text-marc-primary">IA</span></span>
+            <Logo responsive />
           </Link>
+          <ThemeToggle />
         </div>
       </nav>
 
@@ -105,21 +105,21 @@ export default function CotizacionResultPage() {
         <div className="w-full max-w-lg animate-[slide-up_0.5s_ease-out]">
           {loading ? (
             <div className="text-center">
-              <Loader2 size={40} className="text-marc-primary animate-spin mx-auto mb-4" />
-              <p className="text-marc-text-muted">Verificando estado del pago...</p>
+              <Loader2 size={40} className="text-link animate-spin mx-auto mb-4" />
+              <p className="text-ink-soft">Verificando estado del pago...</p>
             </div>
           ) : (
             <div className="cotizacion-result-card">
               {/* Icon */}
-              <div className={`cotizacion-result-icon bg-gradient-to-br ${config.iconBg}`}>
-                <StatusIcon size={36} className="text-white" />
+              <div className={`cotizacion-result-icon ${config.iconBg}`}>
+                <StatusIcon size={36} className="text-canvas" />
               </div>
 
               {/* Title & Description */}
               <h1 className={`text-2xl sm:text-3xl font-bold mb-3 ${config.color}`}>
                 {config.title}
               </h1>
-              <p className="text-marc-text-muted text-sm sm:text-base leading-relaxed mb-6 max-w-md mx-auto">
+              <p className="text-ink-soft text-sm sm:text-base leading-relaxed mb-6 max-w-md mx-auto">
                 {config.description}
               </p>
 
@@ -134,17 +134,17 @@ export default function CotizacionResultPage() {
 
               {/* Reference ID */}
               {(result?.quotation_id || token) && (
-                <div className="bg-marc-surface border border-marc-border rounded-xl p-4 mb-6 text-left">
+                <div className="bg-canvas border border-line rounded-xl p-4 mb-6 text-left">
                   {result?.quotation_id && (
                     <div className="flex items-center justify-between text-xs mb-2">
-                      <span className="text-marc-text-muted">Referencia interna</span>
-                      <span className="text-white font-mono">{result.quotation_id.slice(0, 8)}...</span>
+                      <span className="text-ink-soft">Referencia interna</span>
+                      <span className="text-ink font-mono">{result.quotation_id.slice(0, 8)}...</span>
                     </div>
                   )}
                   {token && (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-marc-text-muted">Token de pago</span>
-                      <span className="text-white font-mono">{token.slice(0, 16)}...</span>
+                      <span className="text-ink-soft">Token de pago</span>
+                      <span className="text-ink font-mono">{token.slice(0, 16)}...</span>
                     </div>
                   )}
                 </div>
@@ -154,7 +154,7 @@ export default function CotizacionResultPage() {
               <div className="flex flex-col sm:flex-row items-center gap-3">
                 <Link
                   to="/"
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-marc-border text-marc-text-muted hover:text-white hover:border-marc-primary/50 text-sm font-medium transition-all"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-line text-ink-soft hover:text-ink hover:border-link/40 text-sm font-medium transition-all"
                 >
                   <ArrowLeft size={16} />
                   Volver al inicio
@@ -163,7 +163,7 @@ export default function CotizacionResultPage() {
                 {status === 'rejected' && (
                   <Link
                     to="/cotizacion"
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-marc-primary to-marc-accent text-white text-sm font-semibold hover:shadow-lg hover:shadow-marc-primary/25 transition-all"
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary text-sm font-semibold transition-all"
                   >
                     Intentar nuevamente
                     <ArrowRight size={16} />
@@ -176,9 +176,9 @@ export default function CotizacionResultPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-marc-border py-6 px-4 sm:px-6">
+      <footer className="border-t border-line py-6 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto text-center">
-          <p className="text-marc-text-muted text-sm">
+          <p className="text-ink-soft text-sm">
             © 2026 MARC-IA — Pontificia Universidad Católica de Valparaíso
           </p>
         </div>

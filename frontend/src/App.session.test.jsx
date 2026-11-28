@@ -11,7 +11,7 @@ const tokenVigente = () => crearToken({ exp: ahora() + 3600 });
 function guardarSesion(token, role = 'ESTUDIANTE') {
   localStorage.setItem('marc-ia-token', token);
   localStorage.setItem('marc-ia-user', JSON.stringify({
-    email: 'alumno@mail.pucv.cl', name: 'Alumno', picture: '/favicon.png', role,
+    email: 'alumno@mail.pucv.cl', name: 'Alumno', picture: '/favicon.svg', role,
   }));
 }
 

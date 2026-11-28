@@ -51,15 +51,15 @@ export default function AdminAnalytics({ token }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <span className="w-8 h-8 border-3 border-marc-primary/30 border-t-marc-primary rounded-full animate-spin" />
-        <span className="ml-3 text-marc-text-muted text-sm">Cargando analíticas...</span>
+        <span className="w-8 h-8 border-3 border-link/40 border-t-link rounded-full animate-spin" />
+        <span className="ml-3 text-ink-soft text-sm">Cargando analíticas...</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
+      <div className="px-4 py-3 rounded-xl bg-danger-soft border border-danger/40 text-danger text-sm">
         {error}
         <button onClick={reintentar} className="ml-3 underline hover:no-underline cursor-pointer">Reintentar</button>
       </div>
@@ -164,9 +164,9 @@ export default function AdminAnalytics({ token }) {
               <h3 className="analytics-card-title">Motivos de Fallback</h3>
               <div className="space-y-2 mt-3">
                 {summary.top_fallback_reasons.map((r, i) => (
-                  <div key={i} className="flex items-center justify-between px-3 py-2 rounded-lg bg-marc-surface/50">
-                    <span className="text-sm text-marc-text">{fallbackReasonLabel(r.reason)}</span>
-                    <span className="text-sm font-semibold text-marc-text-muted">{r.count}</span>
+                  <div key={i} className="flex items-center justify-between px-3 py-2 rounded-lg bg-canvas">
+                    <span className="text-sm text-ink">{fallbackReasonLabel(r.reason)}</span>
+                    <span className="text-sm font-semibold text-ink-soft">{r.count}</span>
                   </div>
                 ))}
               </div>
@@ -183,7 +183,7 @@ export default function AdminAnalytics({ token }) {
               <h3 className="analytics-card-title">Consultas Fallidas ({failedQueries.total})</h3>
             </div>
             {failedQueries.items.length === 0 ? (
-              <p className="text-marc-text-muted text-sm text-center py-8">
+              <p className="text-ink-soft text-sm text-center py-8">
                 🎉 No hay consultas fallidas registradas. ¡El asistente está funcionando bien!
               </p>
             ) : (
@@ -211,10 +211,10 @@ export default function AdminAnalytics({ token }) {
                           </span>
                         </td>
                         <td className="hidden sm:table-cell">
-                          <span className="text-xs text-marc-text-muted">{item.user_email || '—'}</span>
+                          <span className="text-xs text-ink-soft">{item.user_email || '—'}</span>
                         </td>
                         <td>
-                          <span className="text-xs text-marc-text-muted whitespace-nowrap">{formatDate(item.created_at)}</span>
+                          <span className="text-xs text-ink-soft whitespace-nowrap">{formatDate(item.created_at)}</span>
                         </td>
                       </tr>
                     ))}
@@ -234,7 +234,7 @@ export default function AdminAnalytics({ token }) {
               <h3 className="analytics-card-title">Feedback de Usuarios ({feedbackList.total})</h3>
             </div>
             {feedbackList.items.length === 0 ? (
-              <p className="text-marc-text-muted text-sm text-center py-8">
+              <p className="text-ink-soft text-sm text-center py-8">
                 No hay feedback registrado aún.
               </p>
             ) : (
@@ -263,15 +263,15 @@ export default function AdminAnalytics({ token }) {
                           </span>
                         </td>
                         <td className="hidden md:table-cell">
-                          <span className="text-xs text-marc-text-muted">
+                          <span className="text-xs text-ink-soft">
                             {item.comment || '—'}
                           </span>
                         </td>
                         <td className="hidden sm:table-cell">
-                          <span className="text-xs text-marc-text-muted">{item.user_email || '—'}</span>
+                          <span className="text-xs text-ink-soft">{item.user_email || '—'}</span>
                         </td>
                         <td>
-                          <span className="text-xs text-marc-text-muted whitespace-nowrap">{formatDate(item.created_at)}</span>
+                          <span className="text-xs text-ink-soft whitespace-nowrap">{formatDate(item.created_at)}</span>
                         </td>
                       </tr>
                     ))}
@@ -291,7 +291,7 @@ export default function AdminAnalytics({ token }) {
               <h3 className="analytics-card-title">Historial de Chat ({chatLogs.total})</h3>
             </div>
             {chatLogs.items.length === 0 ? (
-              <p className="text-marc-text-muted text-sm text-center py-8">
+              <p className="text-ink-soft text-sm text-center py-8">
                 No hay registros de chat aún.
               </p>
             ) : (
@@ -315,7 +315,7 @@ export default function AdminAnalytics({ token }) {
                           </span>
                         </td>
                         <td className="hidden md:table-cell">
-                          <span className="text-xs text-marc-text-muted" title={item.answer}>
+                          <span className="text-xs text-ink-soft" title={item.answer}>
                             {item.answer.length > 60 ? item.answer.slice(0, 60) + '...' : item.answer}
                           </span>
                         </td>
@@ -327,10 +327,10 @@ export default function AdminAnalytics({ token }) {
                           )}
                         </td>
                         <td className="hidden sm:table-cell">
-                          <span className="text-xs text-marc-text-muted">{item.user_email || '—'}</span>
+                          <span className="text-xs text-ink-soft">{item.user_email || '—'}</span>
                         </td>
                         <td>
-                          <span className="text-xs text-marc-text-muted whitespace-nowrap">{formatDate(item.created_at)}</span>
+                          <span className="text-xs text-ink-soft whitespace-nowrap">{formatDate(item.created_at)}</span>
                         </td>
                       </tr>
                     ))}
@@ -408,7 +408,7 @@ function FeedbackBar({ positive, negative }) {
 
   return (
     <div className="mt-3">
-      <div className="flex justify-between text-xs text-marc-text-muted mb-2">
+      <div className="flex justify-between text-xs text-ink-soft mb-2">
         <span>👍 {positive} positivos ({Math.round(posPercent)}%)</span>
         <span>👎 {negative} negativos ({Math.round(100 - posPercent)}%)</span>
       </div>

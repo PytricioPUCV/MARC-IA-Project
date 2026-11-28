@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Brain, User, Mail, Shield, Accessibility,
+  ArrowLeft, User, Mail, Shield, Accessibility,
   LogOut, Trash2, AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { apiFetch } from '../lib/session';
+import Logo from '../components/Logo';
+import ThemeToggle from '../components/ThemeToggle';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -171,16 +173,13 @@ export default function UserProfile() {
         </button>
 
         <div className="profile-brand">
-          <div className="profile-brand-icon">
-            <Brain size={18} className="text-white" />
-          </div>
-          <span className="profile-brand-name">
-            MARC-<span style={{ color: 'var(--color-marc-primary)' }}>IA</span>
-          </span>
+          <Logo responsive />
         </div>
 
         {/* spacer for centering */}
-        <div style={{ width: '4.5rem' }} />
+        <div className="flex justify-end" style={{ width: '4.5rem' }}>
+          <ThemeToggle />
+        </div>
       </header>
 
       {/* ── Content ── */}

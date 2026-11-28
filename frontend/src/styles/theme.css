@@ -1,0 +1,87 @@
+/*
+ * Tokens de diseño: el único lugar donde se definen colores y tipografías.
+ * Tema claro por defecto; el oscuro se activa con data-theme="dark" en <html>.
+ * Los pares texto/fondo cumplen WCAG AA.
+ */
+:root {
+  --c-canvas: #ffffff;       /* fondo de página */
+  --c-surface: #eef2f8;      /* barras laterales, tarjetas */
+  --c-raised: #ffffff;       /* modales y menús */
+  --c-ink: #16213a;          /* texto principal */
+  --c-ink-soft: #46546e;     /* texto secundario */
+  --c-line: #d3dbe8;         /* separadores decorativos */
+  --c-line-strong: #76839c;  /* bordes de controles (3:1) */
+  --c-primary: #1b2a4a;      /* azul marino PUCV */
+  --c-on-primary: #ffffff;
+  --c-link: #2a568f;         /* azul PUCV para enlaces e íconos */
+  --c-gold: #c9a84c;         /* acento decorativo, nunca texto sobre claro */
+  --c-plate: #1b2a4a;        /* placa del logo y de los edificios */
+  --c-on-plate: #ffffff;
+  --c-success: #11643f;
+  --c-success-soft: #e3f4ea;
+  --c-warning: #5c470b;
+  --c-warning-soft: #fbf4df;
+  --c-danger: #a4161a;
+  --c-danger-soft: #fdeaea;
+  --c-on-danger: #ffffff;
+  --c-google: #ffffff;       /* botón de Google: colores exigidos por la marca */
+  --c-google-hover: #f2f4f7;
+  --c-google-ink: #1f1f1f;
+  --c-scrim: rgb(10 18 36 / 0.6);
+  --c-shadow: rgb(16 28 56 / 0.18);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --c-canvas: #0e1830;
+  --c-surface: #172544;
+  --c-raised: #1c2d50;
+  --c-ink: #eef2f8;
+  --c-ink-soft: #b4c0d8;
+  --c-line: #2b3c63;
+  --c-line-strong: #7f92be;
+  --c-primary: #e8c95a;
+  --c-on-primary: #14213d;
+  --c-link: #a8c9f8;
+  --c-gold: #e8c95a;
+  --c-plate: #22365f;
+  --c-success: #86dbad;
+  --c-success-soft: #123a2c;
+  --c-warning: #f6e0a0;
+  --c-warning-soft: #36300f;
+  --c-danger: #ffbab6;
+  --c-danger-soft: #47212b;
+  --c-on-danger: #2a0a0c;
+  --c-scrim: rgb(0 0 0 / 0.7);
+  --c-shadow: rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+/* Expone los tokens como utilidades de Tailwind (bg-canvas, text-ink, ...). */
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-primary: var(--c-primary);
+  --color-on-primary: var(--c-on-primary);
+  --color-link: var(--c-link);
+  --color-gold: var(--c-gold);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-warning: var(--c-warning);
+  --color-warning-soft: var(--c-warning-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-on-danger: var(--c-on-danger);
+  --color-google: var(--c-google);
+  --color-google-hover: var(--c-google-hover);
+  --color-google-ink: var(--c-google-ink);
+  --color-scrim: var(--c-scrim);
+
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+}

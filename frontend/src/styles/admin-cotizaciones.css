@@ -1,0 +1,48 @@
+/* ═══════════════════════════════════════════
+   ADMIN — Cotizaciones Section
+   ═══════════════════════════════════════════ */
+
+.admin-cotizacion-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: 1rem;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.admin-cotizacion-card:hover {
+  border-color: color-mix(in srgb, var(--c-link) 30%, var(--c-line));
+}
+
+.admin-cotizacion-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.admin-cotizacion-row:hover {
+  background: color-mix(in srgb, var(--c-link) 3%, transparent);
+}
+
+.admin-cotizacion-plan-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  flex-shrink: 0;
+}
+
+.admin-cotizacion-details {
+  padding: 1rem 1rem 1.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--c-line) 60%, transparent);
+  background: color-mix(in srgb, var(--c-canvas) 50%, transparent);
+  animation: fade-in 0.2s ease-out;
+}

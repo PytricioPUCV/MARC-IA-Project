@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/useAuth';
 import { ChevronLeft, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/session';
+import ThemeToggle from '../components/ThemeToggle';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -53,14 +54,14 @@ export default function SuggestionsPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-marc-surface text-marc-text p-4 md:p-8 flex flex-col items-center">
+    <div className="min-h-[100dvh] bg-canvas text-ink p-4 md:p-8 flex flex-col items-center">
       
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border animate-[slide-up_0.3s_ease-out] ${
           toast.type === 'success' 
-            ? 'bg-green-500/10 border-green-500/30 text-green-400' 
-            : 'bg-red-500/10 border-red-500/30 text-red-400'
+            ? 'bg-success-soft border-success/40 text-success' 
+            : 'bg-danger-soft border-danger/40 text-danger'
         }`}>
           {toast.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
           <span className="text-sm font-medium">{toast.message}</span>
@@ -68,23 +69,26 @@ export default function SuggestionsPage() {
       )}
 
       <div className="w-full max-w-2xl">
+        <div className="flex items-center justify-between gap-4 mb-6">
         <Link 
           to="/chat" 
-          className="inline-flex items-center gap-2 text-marc-text-muted hover:text-white transition-colors mb-6"
+          className="inline-flex items-center gap-2 text-ink-soft hover:text-ink transition-colors"
         >
           <ChevronLeft size={18} />
           <span>Volver al chat</span>
         </Link>
+          <ThemeToggle />
+        </div>
 
-        <div className="bg-marc-surface-card border border-marc-border/50 rounded-2xl p-6 md:p-8 shadow-xl">
-          <h1 className="text-2xl font-bold text-white mb-2">Enviar sugerencia</h1>
-          <p className="text-marc-text-muted mb-6 text-sm">
+        <div className="bg-surface border border-line rounded-2xl p-6 md:p-8 shadow-xl">
+          <h1 className="text-2xl font-bold text-ink mb-2">Enviar sugerencia</h1>
+          <p className="text-ink-soft mb-6 text-sm">
             Ayúdanos a mejorar. Reporta novedades o averías, o danos sugerencias sobre cómo podemos mejorar MARC-IA y la universidad.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="title" className="block text-sm font-medium text-marc-text-muted mb-1.5">
+              <label htmlFor="title" className="block text-sm font-medium text-ink-soft mb-1.5">
                 Título
               </label>
               <input
@@ -94,16 +98,16 @@ export default function SuggestionsPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={50}
                 placeholder="Ej. Ascensor malo"
-                className="w-full bg-marc-surface border border-marc-border/50 rounded-xl px-4 py-2.5 text-white placeholder-marc-text-muted/50 focus:outline-none focus:border-marc-primary/50 focus:ring-1 focus:ring-marc-primary/50 transition-all"
+                className="w-full bg-canvas border border-line-strong rounded-xl px-4 py-2.5 text-ink placeholder-ink-soft focus:outline-none focus:border-link/40 focus:ring-1 focus:ring-link transition-all"
                 disabled={loading}
               />
-              <div className="text-right text-xs text-marc-text-muted/70 mt-1">
+              <div className="text-right text-xs text-ink-soft mt-1">
                 {title.length}/50
               </div>
             </div>
 
             <div>
-              <label htmlFor="description" className="block text-sm font-medium text-marc-text-muted mb-1.5">
+              <label htmlFor="description" className="block text-sm font-medium text-ink-soft mb-1.5">
                 Descripción
               </label>
               <textarea
@@ -113,10 +117,10 @@ export default function SuggestionsPage() {
                 maxLength={300}
                 rows={5}
                 placeholder="Ej. El ascensor del edificio C no funciona"
-                className="w-full bg-marc-surface border border-marc-border/50 rounded-xl px-4 py-2.5 text-white placeholder-marc-text-muted/50 focus:outline-none focus:border-marc-primary/50 focus:ring-1 focus:ring-marc-primary/50 transition-all resize-none"
+                className="w-full bg-canvas border border-line-strong rounded-xl px-4 py-2.5 text-ink placeholder-ink-soft focus:outline-none focus:border-link/40 focus:ring-1 focus:ring-link transition-all resize-none"
                 disabled={loading}
               />
-              <div className="text-right text-xs text-marc-text-muted/70 mt-1">
+              <div className="text-right text-xs text-ink-soft mt-1">
                 {description.length}/300
               </div>
             </div>
@@ -124,10 +128,10 @@ export default function SuggestionsPage() {
             <button
               type="submit"
               disabled={loading || !title.trim() || !description.trim()}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-marc-primary to-marc-accent text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-on-primary font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
-                <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span className="w-5 h-5 border-2 border-on-primary/30 border-t-on-primary rounded-full animate-spin" />
               ) : (
                 <>
                   <Send size={18} />

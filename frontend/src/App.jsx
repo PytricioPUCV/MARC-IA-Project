@@ -23,10 +23,10 @@ function PublicRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-marc-surface flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <span className="w-10 h-10 border-3 border-marc-primary/30 border-t-marc-primary rounded-full animate-spin" />
-          <p className="text-marc-text-muted text-sm">Cargando…</p>
+          <span className="w-10 h-10 border-3 border-link/40 border-t-link rounded-full animate-spin" />
+          <p className="text-ink-soft text-sm">Cargando…</p>
         </div>
       </div>
     );

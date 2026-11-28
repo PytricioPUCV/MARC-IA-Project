@@ -111,12 +111,12 @@ export default function AdminDocsList({ token, onView, onEdit }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-white">Documentos de la base de conocimiento</h2>
+        <h2 className="text-xl font-bold text-ink">Documentos de la base de conocimiento</h2>
         <div className="relative">
-          <label className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-marc-primary/15 border border-marc-primary/30 text-marc-primary text-sm font-medium hover:bg-marc-primary/25 transition-all cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+          <label className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-link/10 border border-link/40 text-link text-sm font-medium hover:bg-link/10 transition-all cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
             {uploading ? (
               <>
-                <span className="w-4 h-4 border-2 border-marc-primary/30 border-t-marc-primary rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-link/40 border-t-link rounded-full animate-spin" />
                 Subiendo...
               </>
             ) : (
@@ -141,14 +141,14 @@ export default function AdminDocsList({ token, onView, onEdit }) {
       {/* Estado de carga */}
       {loading && (
         <div className="flex items-center justify-center py-16">
-          <span className="w-8 h-8 border-3 border-marc-primary/30 border-t-marc-primary rounded-full animate-spin" />
-          <span className="ml-3 text-marc-text-muted text-sm">Cargando documentos...</span>
+          <span className="w-8 h-8 border-3 border-link/40 border-t-link rounded-full animate-spin" />
+          <span className="ml-3 text-ink-soft text-sm">Cargando documentos...</span>
         </div>
       )}
 
       {/* Error */}
       {error && !loading && (
-        <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm mb-4">
+        <div className="px-4 py-3 rounded-xl bg-danger-soft border border-danger/40 text-danger text-sm mb-4">
           {error}
           <button onClick={recargar} className="ml-3 underline hover:no-underline">Reintentar</button>
         </div>
@@ -157,57 +157,57 @@ export default function AdminDocsList({ token, onView, onEdit }) {
       {/* Sin documentos */}
       {!loading && !error && docs.length === 0 && (
         <div className="text-center py-16">
-          <p className="text-marc-text-muted">No se encontraron documentos .md en la base de conocimiento.</p>
+          <p className="text-ink-soft">No se encontraron documentos .md en la base de conocimiento.</p>
         </div>
       )}
 
       {/* Tabla de documentos */}
       {!loading && docs.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-marc-border">
+        <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-marc-surface-light border-b border-marc-border">
-                <th className="text-left px-4 py-3 font-medium text-marc-text-muted">Nombre</th>
-                <th className="text-left px-4 py-3 font-medium text-marc-text-muted hidden sm:table-cell">Categoría</th>
-                <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Tamaño</th>
-                <th className="text-right px-4 py-3 font-medium text-marc-text-muted hidden md:table-cell">Modificado</th>
-                <th className="text-right px-4 py-3 font-medium text-marc-text-muted">Acciones</th>
+              <tr className="bg-surface border-b border-line">
+                <th className="text-left px-4 py-3 font-medium text-ink-soft">Nombre</th>
+                <th className="text-left px-4 py-3 font-medium text-ink-soft hidden sm:table-cell">Categoría</th>
+                <th className="text-right px-4 py-3 font-medium text-ink-soft hidden md:table-cell">Tamaño</th>
+                <th className="text-right px-4 py-3 font-medium text-ink-soft hidden md:table-cell">Modificado</th>
+                <th className="text-right px-4 py-3 font-medium text-ink-soft">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-marc-border/50">
+            <tbody className="divide-y divide-line">
               {docs.map((doc) => (
-                <tr key={doc.path} className="hover:bg-marc-surface-light/50 transition-colors">
-                  <td className="px-4 py-3 text-white">
+                <tr key={doc.path} className="hover:bg-surface transition-colors">
+                  <td className="px-4 py-3 text-ink">
                     <button
                       onClick={() => onView(doc)}
-                      className="hover:text-marc-primary transition-colors text-left cursor-pointer"
+                      className="hover:text-link transition-colors text-left cursor-pointer"
                     >
                       {doc.filename}
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-marc-text-muted hidden sm:table-cell">
-                    <span className="text-xs bg-marc-primary/10 text-marc-primary/80 px-2 py-0.5 rounded-md">
+                  <td className="px-4 py-3 text-ink-soft hidden sm:table-cell">
+                    <span className="text-xs bg-link/10 text-link px-2 py-0.5 rounded-md">
                       {doc.category}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-marc-text-muted text-right hidden md:table-cell">
+                  <td className="px-4 py-3 text-ink-soft text-right hidden md:table-cell">
                     {formatSize(doc.size)}
                   </td>
-                  <td className="px-4 py-3 text-marc-text-muted text-right hidden md:table-cell text-xs">
+                  <td className="px-4 py-3 text-ink-soft text-right hidden md:table-cell text-xs">
                     {formatDateTime(doc.last_modified)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         onClick={() => onView(doc)}
-                        className="px-2.5 py-1.5 rounded-lg bg-marc-primary/10 text-marc-primary text-xs hover:bg-marc-primary/20 transition-all cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-link/10 text-link text-xs hover:bg-link/10 transition-all cursor-pointer"
                         title="Ver documento"
                       >
                         Ver
                       </button>
                       <button
                         onClick={() => onEdit(doc)}
-                        className="px-2.5 py-1.5 rounded-lg bg-marc-accent/10 text-marc-accent text-xs hover:bg-marc-accent/20 transition-all cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-link/10 text-link text-xs hover:bg-link/10 transition-all cursor-pointer"
                         title="Editar documento"
                       >
                         Editar
@@ -215,7 +215,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
                       <button
                         onClick={() => handleDelete(doc)}
                         disabled={deletingPath === doc.path}
-                        className="px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-300 text-xs hover:bg-red-500/20 transition-all disabled:opacity-50 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-danger-soft text-danger text-xs hover:bg-danger-soft transition-all disabled:opacity-50 cursor-pointer"
                         title="Eliminar documento"
                       >
                         {deletingPath === doc.path ? '...' : 'Eliminar'}
@@ -230,7 +230,7 @@ export default function AdminDocsList({ token, onView, onEdit }) {
       )}
 
       {/* Upload info */}
-      <p className="text-xs text-marc-text-muted/50 mt-3 text-center">
+      <p className="text-xs text-ink-soft mt-3 text-center">
         Los documentos se almacenan en documentos/Marc-IA Base de Conocimiento/ dentro del servidor.
       </p>
     </div>
