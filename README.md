@@ -24,6 +24,7 @@
 
 ## 📋 Tabla de Contenidos
 
+- [Capturas](#-capturas)
 - [Descripción](#-descripción)
 - [Arquitectura](#-arquitectura)
 - [Stack Tecnológico](#-stack-tecnológico)
@@ -40,6 +41,23 @@
 
 ---
 
+## 📸 Capturas
+
+<!-- Demo: guarda el GIF en docs/marc-ia-demo.gif y quita las marcas de comentario de la línea siguiente. -->
+<!-- <p align="center"><img src="docs/marc-ia-demo.gif" alt="Demostración de MARC-IA" width="100%"></p> -->
+
+### Inicio
+
+![Portada de MARC-IA con el titular y un ejemplo de conversación sobre una sala del edificio IBC](docs/capturas/inicio.png)
+
+### Chat
+
+![Chat con el aviso de movilidad reducida, la placa del edificio IBC y las fuentes de la respuesta](docs/capturas/chat.png)
+
+*Capturas de la aplicación con datos de ejemplo.*
+
+---
+
 ## 📖 Descripción
 
 MARC-IA es un asistente virtual institucional desarrollado para la PUCV que permite a los estudiantes consultar información sobre trámites, fechas académicas, servicios universitarios y más, utilizando tecnología **RAG (Retrieval-Augmented Generation)** para entregar respuestas precisas basadas en información oficial.
@@ -53,7 +71,7 @@ MARC-IA es un asistente virtual institucional desarrollado para la PUCV que perm
 - ♿ **Accesibilidad Integral** — Preferencia de movilidad reducida (Rutas accesibles priorizadas) y feedback visual (♿)
 - 📊 **Feedback y Analíticas** — Sistema de calificación de respuestas (👍/👎) y registro detallado para métricas de uso
 - 🛡️ **Control de Acceso (RBAC)** — Sistema de roles (`ESTUDIANTE` / Admin) para vistas administrativas
-- 🎨 **UI Moderna** — Diseño dark premium con glassmorphism, gradientes y micro-animaciones
+- 🎨 **Identidad visual** — Azul marino y dorado de la PUCV, tema claro por defecto y oscuro opcional, con contraste WCAG AA
 - 📱 **Mobile-First** — Diseño responsivo optimizado para dispositivos móviles
 
 ---
