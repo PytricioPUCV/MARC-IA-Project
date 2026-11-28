@@ -1,4 +1,4 @@
-import { Plus, MessageSquare, Trash2, Loader2, ChevronLeft, Lightbulb } from 'lucide-react';
+import { Plus, Trash2, Loader2, ChevronLeft, Lightbulb } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function ChatSidebar({
@@ -21,82 +21,69 @@ export default function ChatSidebar({
         />
       )}
 
-      {/* Sidebar */}
-      <aside
-        className={`fixed md:static inset-y-0 left-0 z-30 w-64 bg-surface border-r border-line flex flex-col transition-transform duration-300 ease-in-out ${
-          isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        }`}
-      >
-        <div className="p-4 border-b border-line flex items-center justify-between">
-          <button
-            onClick={onNewChat}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-link/10 border border-link/40 text-link hover:bg-link/10 hover:border-link/40 transition-all duration-200 font-medium"
-          >
-            <Plus size={18} />
-            <span>Nuevo Chat</span>
+      {/* Cerrada en móvil queda invisible, para que el teclado no entre en ella. */}
+      <aside className={`chat-sidebar ${isOpen ? 'chat-sidebar--open' : ''}`}>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onNewChat} className="chat-new-button">
+            <Plus size={18} aria-hidden="true" />
+            Nuevo chat
           </button>
-          
-          <button 
-            className="ml-2 md:hidden p-2 text-ink-soft hover:text-ink"
+          <button
+            type="button"
+            className="md:hidden inline-grid place-items-center w-11 h-11 rounded-md text-ink cursor-pointer"
             onClick={() => setIsOpen(false)}
+            aria-label="Cerrar conversaciones"
           >
-            <ChevronLeft size={20} />
+            <ChevronLeft size={20} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+        <nav aria-label="Conversaciones" className="flex-1 min-h-0 overflow-y-auto">
+          <h2 className="chat-sidebar-title">Conversaciones</h2>
           {loadingSessions ? (
-            <div className="flex justify-center p-4 text-ink-soft">
-              <Loader2 size={24} className="animate-spin" />
+            <div className="flex justify-center p-4 text-ink-soft" role="status" aria-label="Cargando conversaciones">
+              <Loader2 size={24} className="animate-spin" aria-hidden="true" />
             </div>
           ) : sessions.length === 0 ? (
-            <div className="text-center p-4 text-sm text-ink-soft">
-              No hay conversaciones anteriores.
-            </div>
+            <p className="p-2 text-sm text-ink-soft">No hay conversaciones anteriores.</p>
           ) : (
-            sessions.map((session) => (
-              <div
-                key={session.id}
-                onClick={() => onSelectSession(session.id)}
-                className={`group flex items-center gap-3 w-full p-3 rounded-xl cursor-pointer transition-all duration-200 ${
-                  currentSessionId === session.id
-                    ? 'bg-link/10 border border-link/40 text-ink'
-                    : 'bg-transparent border border-transparent text-ink-soft hover:bg-surface hover:border-line hover:text-ink'
-                }`}
-              >
-                <MessageSquare size={16} className={currentSessionId === session.id ? 'text-link' : 'text-ink-soft'} />
-                <span className="flex-1 text-sm truncate text-left">
-                  {session.title || 'Nueva conversación'}
-                </span>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteSession(session.id);
-                  }}
-                  className={`p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-danger-soft hover:text-danger ${
-                    currentSessionId === session.id ? 'text-ink' : 'text-ink-soft'
-                  }`}
-                  aria-label="Eliminar chat"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))
+            <ul className="grid grid-cols-1 gap-0.5">
+              {sessions.map((session) => {
+                const active = currentSessionId === session.id;
+                const title = session.title || 'Nueva conversación';
+                return (
+                  <li key={session.id} className={`chat-session ${active ? 'chat-session--active' : ''}`}>
+                    <button
+                      type="button"
+                      className="chat-session-title"
+                      aria-current={active ? 'true' : undefined}
+                      title={title}
+                      onClick={() => onSelectSession(session.id)}
+                    >
+                      {title}
+                    </button>
+                    <button
+                      type="button"
+                      className="chat-session-delete"
+                      onClick={() => onDeleteSession(session.id)}
+                      aria-label={`Eliminar chat: ${title}`}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
+        </nav>
 
-        {/* Sidebar Footer */}
-        <div className="p-3 border-t border-line">
-          <Link
-            to="/suggestions"
-            className="flex items-center gap-3 w-full p-3 rounded-xl bg-transparent border border-transparent text-ink-soft hover:bg-surface hover:border-line hover:text-ink transition-all duration-200"
-          >
-            <Lightbulb size={16} />
-            <span className="flex-1 text-sm text-left">Sugerencias y Reportes</span>
+        <div className="border-t border-line pt-3">
+          <Link to="/suggestions" className="chat-sidebar-link">
+            <Lightbulb size={18} aria-hidden="true" />
+            Sugerencias y reportes
           </Link>
         </div>
       </aside>
-
     </>
   );
 }
