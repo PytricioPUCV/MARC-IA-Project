@@ -1,314 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import ReactMarkdown from 'react-markdown';
-import { useNavigate } from 'react-router-dom';
-import {
-  LogOut, Send, Sparkles, Accessibility,
-  MessageSquare, Loader2, AlertCircle, Info,
-  ThumbsUp, ThumbsDown, Menu, Home, MapPin
-} from 'lucide-react';
+import { Accessibility, AlertCircle, Loader2, X } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import ChatSidebar from '../components/ChatSidebar';
-import { apiFetch } from '../lib/session';
 import Logo from '../components/Logo';
-import ThemeToggle from '../components/ThemeToggle';
+import ChatHeader from '../components/chat/ChatHeader';
+import ChatMessage from '../components/chat/ChatMessage';
+import EmptyState from '../components/chat/EmptyState';
+import MessageInput from '../components/chat/MessageInput';
+import { apiFetch } from '../lib/session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-
-/* ─── Header ─── */
-function ChatHeader({ onMenuClick }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/', { replace: true });
-  };
-
-  return (
-    <header className="chat-header">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onMenuClick}
-          className="md:hidden p-2 -ml-2 text-ink-soft hover:text-ink transition-colors cursor-pointer"
-          aria-label="Abrir menú"
-        >
-          <Menu size={24} />
-        </button>
-        <Logo responsive />
-      </div>
-
-      <div className="flex items-center gap-2 sm:gap-3">
-        <ThemeToggle />
-        <button
-          onClick={() => navigate('/info')}
-          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-line text-ink-soft hover:text-ink hover:border-link/40 text-sm transition-all duration-200 cursor-pointer group"
-          aria-label="Volver al inicio"
-          title="Volver al inicio"
-        >
-          <Home size={18} className="group-hover:-translate-y-0.5 transition-transform" />
-          <span className="hidden sm:inline">Inicio</span>
-        </button>
-        <button
-          onClick={() => navigate('/profile')}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-surface border border-line cursor-pointer hover:border-link/40 transition-all duration-200"
-          aria-label="Ir al perfil"
-        >
-          <img
-            src={user?.picture}
-            alt={user?.name}
-            className="w-7 h-7 rounded-full border-2 border-link/40"
-            referrerPolicy="no-referrer"
-          />
-          <span className="text-sm font-medium text-ink max-w-[140px] truncate hidden sm:inline">
-            {user?.name}
-          </span>
-        </button>
-        <button
-          onClick={handleLogout}
-          className="flex items-center justify-center gap-1.5 px-3 py-2 min-w-[44px] min-h-[44px] rounded-xl border border-line text-ink-soft hover:text-danger hover:border-danger/40 text-sm transition-all duration-200 cursor-pointer group"
-        >
-          <LogOut size={18} className="group-hover:rotate-6 transition-transform" />
-          <span className="hidden sm:inline">Salir</span>
-        </button>
-      </div>
-    </header>
-  );
-}
-
-/* ─── Feedback Modal ─── */
-function FeedbackModal({ isOpen, onClose, onSubmit, feedbackType }) {
-  const [rating, setRating] = useState(7);
-  const [comment, setComment] = useState('');
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="feedback-modal-overlay">
-      <div className="feedback-modal">
-        <h3 className="feedback-modal-title">
-          {feedbackType === 'positive' ? '¡Qué bueno que te sirvió! 👍' : 'Ayúdanos a mejorar 👎'}
-        </h3>
-        <p className="feedback-modal-subtitle">
-          Por favor evalúa la respuesta (1 al 7)
-        </p>
-        
-        <div className="rating-selector">
-          {[1, 2, 3, 4, 5, 6, 7].map(num => (
-            <button
-              key={num}
-              onClick={() => setRating(num)}
-              className={`rating-btn ${rating === num ? 'active' : ''}`}
-            >
-              {num}
-            </button>
-          ))}
-        </div>
-
-        <textarea
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder="Comentario opcional..."
-          className="feedback-textarea"
-          maxLength={2000}
-        />
-
-        <div className="feedback-modal-actions">
-          <button onClick={onClose} className="feedback-btn-cancel">
-            Cancelar
-          </button>
-          <button onClick={() => onSubmit(rating, comment)} className="feedback-btn-submit">
-            Enviar Feedback
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Feedback Buttons ─── */
-function FeedbackButtons({ question, answer, token, sessionId }) {
-  const [selected, setSelected] = useState(null); // 'positive' | 'negative' | null
-  const [sending, setSending] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [pendingType, setPendingType] = useState(null);
-
-  const openModal = (type) => {
-    if (selected || sending) return;
-    setPendingType(type);
-    setModalOpen(true);
-  };
-
-  const handleFeedbackSubmit = async (rating, comment) => {
-    setModalOpen(false);
-    if (selected || sending) return;
-    setSending(true);
-    setSelected(pendingType);
-
-    try {
-      await apiFetch(`${API_BASE}/api/feedback`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          question,
-          answer,
-          feedback_type: pendingType,
-          rating,
-          comment,
-          session_id: sessionId,
-        }),
-      });
-    } catch {
-      // Silently fail — feedback is non-critical
-    } finally {
-      setSending(false);
-    }
-  };
-
-  return (
-    <>
-      <div className="feedback-buttons">
-        <button
-          onClick={() => openModal('positive')}
-          disabled={selected !== null}
-          className={`feedback-btn ${selected === 'positive' ? 'feedback-btn--positive-active' : ''} ${selected && selected !== 'positive' ? 'feedback-btn--dimmed' : ''}`}
-          aria-label="Respuesta útil"
-          title="Respuesta útil"
-        >
-          <ThumbsUp size={14} />
-        </button>
-        <button
-          onClick={() => openModal('negative')}
-          disabled={selected !== null}
-          className={`feedback-btn ${selected === 'negative' ? 'feedback-btn--negative-active' : ''} ${selected && selected !== 'negative' ? 'feedback-btn--dimmed' : ''}`}
-          aria-label="Respuesta no útil"
-          title="Respuesta no útil"
-        >
-          <ThumbsDown size={14} />
-        </button>
-        {selected && (
-          <span className="feedback-thanks">
-            {selected === 'positive' ? '¡Gracias por tu feedback!' : 'Gracias por tu feedback!'}
-          </span>
-        )}
-      </div>
-
-      <FeedbackModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSubmit={handleFeedbackSubmit}
-        feedbackType={pendingType}
-      />
-    </>
-  );
-}
-
-/* ─── Building Image Card ─── */
-function BuildingImage({ buildingImage }) {
-  const [imgError, setImgError] = useState(false);
-
-  if (!buildingImage || imgError) return null;
-
-  const imgSrc = buildingImage.image_url.startsWith('/')
-    ? `${API_BASE}${buildingImage.image_url}`
-    : buildingImage.image_url;
-
-  return (
-    <div className="building-image-card">
-      <img
-        src={imgSrc}
-        alt={buildingImage.image_alt}
-        className="building-image"
-        onError={() => setImgError(true)}
-        loading="lazy"
-      />
-      <div className="building-image-caption">
-        <MapPin size={13} />
-        <span>{buildingImage.image_alt}</span>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Mensaje del chat ─── */
-function ChatMessage({ mensaje, questionText, token, sessionId }) {
-  const esUsuario = mensaje.rol === 'usuario';
-  const [showSources, setShowSources] = useState(false);
-
-  return (
-    <div className={`flex gap-3 ${esUsuario ? 'flex-row-reverse' : ''} animate-[slide-up_0.3s_ease-out]`}>
-      <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-        esUsuario
-          ? 'bg-primary'
-          : ''
-      }`}>
-        {esUsuario ? (
-          <MessageSquare size={14} className="text-on-primary" />
-        ) : (
-          <Logo compact className="h-8 w-8" />
-        )}
-      </div>
-
-      <div className={`max-w-[80%] ${esUsuario ? 'text-right' : ''}`}>
-        <div className={`inline-block px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
-          esUsuario
-            ? 'bg-primary text-on-primary'
-            : 'bg-surface border border-line text-ink'
-        }`}>
-          <div className="flex flex-col gap-2 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4">
-            <ReactMarkdown>
-              {mensaje.texto}
-            </ReactMarkdown>
-          </div>
-        </div>
-
-        {/* Building image — only on bot messages */}
-        {!esUsuario && mensaje.buildingImage && (
-          <BuildingImage buildingImage={mensaje.buildingImage} />
-        )}
-
-        {/* Sources Toggle */}
-        {!esUsuario && mensaje.documentos && mensaje.documentos.length > 0 && (
-          <div className="mt-2">
-            <button
-              onClick={() => setShowSources(!showSources)}
-              className="flex items-center gap-1.5 text-xs text-link hover:text-link transition-colors"
-            >
-              <Info size={12} />
-              <span>{showSources ? 'Ocultar fuentes' : `Ver fuentes (${mensaje.documentos.length})`}</span>
-            </button>
-            
-            {showSources && (
-              <div className="mt-2 flex flex-col gap-1.5">
-                {mensaje.documentos.map((doc, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-1.5 px-3 py-1.5 rounded-md bg-link/10 border border-link/40 text-xs text-link leading-tight"
-                  >
-                    <div className="mt-0.5 flex-shrink-0">•</div>
-                    <span className="break-all sm:break-normal">{doc.titulo}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Feedback buttons — only on bot messages */}
-        {!esUsuario && questionText && (
-          <FeedbackButtons
-            question={questionText}
-            answer={mensaje.texto}
-            token={token}
-            sessionId={sessionId}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
 
 /* ─── Lista de mensajes ─── */
 function ChatMessages({ mensajes, cargando, onSuggestionClick, token, sessionId }) {
@@ -319,135 +20,51 @@ function ChatMessages({ mensajes, cargando, onSuggestionClick, token, sessionId 
   }, [mensajes]);
 
   if (mensajes.length === 0) {
-    return <EmptyState onSuggestionClick={onSuggestionClick} />;
+    return (
+      <div className="chat-scroll">
+        <EmptyState onSuggestionClick={onSuggestionClick} />
+      </div>
+    );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4">
-      {mensajes.map((msg, i) => {
-        // Find the preceding user message to pair question/answer for feedback
-        let questionText = null;
-        if (msg.rol === 'bot') {
-          for (let j = i - 1; j >= 0; j--) {
-            if (mensajes[j].rol === 'usuario') {
-              questionText = mensajes[j].texto;
-              break;
+    <div className="chat-scroll">
+      <div className="chat-column" role="log" aria-label="Conversación">
+        {mensajes.map((msg, i) => {
+          // La calificación se envía junto a la pregunta que originó la respuesta.
+          let questionText = null;
+          if (msg.rol === 'bot') {
+            for (let j = i - 1; j >= 0; j--) {
+              if (mensajes[j].rol === 'usuario') {
+                questionText = mensajes[j].texto;
+                break;
+              }
             }
           }
-        }
-        return (
-          <ChatMessage
-            key={i}
-            mensaje={msg}
-            questionText={questionText}
-            token={token}
-            sessionId={sessionId}
-          />
-        );
-      })}
+          return (
+            <ChatMessage
+              key={i}
+              mensaje={msg}
+              questionText={questionText}
+              apiBase={API_BASE}
+              token={token}
+              sessionId={sessionId}
+            />
+          );
+        })}
 
-      {cargando && (
-        <div className="flex gap-3 animate-[slide-up_0.3s_ease-out]">
-          <Logo compact className="flex-shrink-0 h-8 w-8" />
-          <div className="bg-surface border border-line rounded-2xl px-4 py-3">
-            <Loader2 size={18} className="text-link animate-spin" />
+        {cargando && (
+          <div className="turn" role="status">
+            <Logo compact className="turn-avatar" />
+            <p className="answer answer--loading">
+              <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+              Buscando en los documentos…
+            </p>
           </div>
-        </div>
-      )}
+        )}
 
-      <div ref={messagesEndRef} />
-    </div>
-  );
-}
-
-/* ─── Estado vacio ─── */
-function EmptyState({ onSuggestionClick }) {
-  const suggestions = [
-    '¿Cuándo es la inscripción de ramos?',
-    '¿Dónde queda la biblioteca?',
-    '¿Cómo postulo a una beca?',
-    '¿Cuáles son los requisitos de admisión?',
-  ];
-
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center px-4 animate-[fade-in_0.6s_ease-out]">
-      <div className="w-20 h-20 rounded-3xl bg-surface border border-link/40 flex items-center justify-center mb-6 animate-[float_6s_ease-in-out_infinite]">
-        <Sparkles size={36} className="text-link" />
+        <div ref={messagesEndRef} />
       </div>
-
-      <h2 className="text-xl sm:text-2xl font-bold text-ink mb-2 text-center">
-        Bienvenido a MARC-IA
-      </h2>
-      <p className="text-ink-soft text-sm sm:text-base max-w-md text-center mb-8 leading-relaxed">
-        Tu asistente virtual institucional. Pregúntame lo que necesites sobre la PUCV.
-      </p>
-
-      <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5">
-        {suggestions.map((s) => (
-          <button
-            key={s}
-            onClick={() => onSuggestionClick(s)}
-            className="px-4 py-3 min-h-[44px] rounded-xl bg-surface border border-line text-ink-soft text-sm hover:border-link/40 hover:text-ink hover:bg-surface transition-all duration-200 cursor-pointer group"
-          >
-            <span className="flex items-center gap-2">
-              <MessageSquare size={14} className="text-link group-hover:text-link transition-colors" />
-              {s}
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ─── Input de mensaje ─── */
-function MessageInput({ onEnviar, deshabilitado }) {
-  const [mensaje, setMensaje] = useState('');
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const texto = mensaje.trim();
-    if (!texto || deshabilitado) return;
-    onEnviar(texto);
-    setMensaje('');
-  };
-
-  return (
-    <div className="chat-input-area">
-      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto w-full">
-        <div className="chat-input-container">
-          <input
-            ref={inputRef}
-            type="text"
-            value={mensaje}
-            onChange={(e) => setMensaje(e.target.value)}
-            placeholder="Escribe tu consulta aquí..."
-            className="chat-input"
-            autoComplete="off"
-            disabled={deshabilitado}
-          />
-          <button
-            type="submit"
-            disabled={!mensaje.trim() || deshabilitado}
-            className="chat-send-button"
-            aria-label="Enviar mensaje"
-          >
-            {deshabilitado ? (
-              <Loader2 size={18} className="animate-spin" />
-            ) : (
-              <Send size={18} />
-            )}
-          </button>
-        </div>
-        <p className="text-xs text-ink-soft text-center mt-2.5">
-          MARC-IA puede cometer errores. Verifica la información importante.
-        </p>
-      </form>
     </div>
   );
 }
@@ -457,15 +74,11 @@ function ErrorBanner({ mensaje, onCerrar }) {
   if (!mensaje) return null;
 
   return (
-    <div className="mx-4 mt-2 px-4 py-2.5 rounded-xl bg-danger-soft border border-danger/40 flex items-center gap-2.5 text-sm text-danger animate-[slide-up_0.3s_ease-out]">
-      <AlertCircle size={16} className="flex-shrink-0" />
-      <span className="flex-1">{mensaje}</span>
-      <button
-        onClick={onCerrar}
-        className="text-danger hover:text-danger cursor-pointer"
-        aria-label="Cerrar"
-      >
-        x
+    <div className="chat-error" role="alert">
+      <AlertCircle size={18} aria-hidden="true" />
+      <span>{mensaje}</span>
+      <button type="button" onClick={onCerrar} aria-label="Cerrar">
+        <X size={18} aria-hidden="true" />
       </button>
     </div>
   );
@@ -636,10 +249,10 @@ export default function ChatDashboard() {
   };
 
   return (
-    <div className="chat-layout h-[100dvh] overflow-hidden">
+    <div className="chat-layout">
       <ChatHeader onMenuClick={() => setIsSidebarOpen(true)} />
-      <div className="flex flex-1 overflow-hidden relative">
-        <ChatSidebar 
+      <div className="flex flex-1 min-h-0 relative">
+        <ChatSidebar
           sessions={sessions}
           currentSessionId={currentSessionId}
           loadingSessions={loadingSessions}
@@ -649,16 +262,15 @@ export default function ChatDashboard() {
           isOpen={isSidebarOpen}
           setIsOpen={setIsSidebarOpen}
         />
-        <main className="chat-main flex-1 overflow-hidden relative flex flex-col">
-          <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
-
-          {/* ── Badge de movilidad reducida ── */}
+        <main className="chat-main">
           {user?.reduced_mobility && (
-            <div className="accessibility-badge" id="accessibility-badge">
-              <Accessibility size={15} />
-              <span>♿ Movilidad reducida activa</span>
+            <div className="accessibility-notice" id="accessibility-badge">
+              <Accessibility size={18} aria-hidden="true" />
+              <span>Movilidad reducida activa: se priorizan rutas accesibles</span>
             </div>
           )}
+
+          <ErrorBanner mensaje={error} onCerrar={() => setError(null)} />
 
           <ChatMessages mensajes={mensajes} cargando={cargando} onSuggestionClick={enviarMensaje} token={token} sessionId={currentSessionId} />
           <MessageInput onEnviar={enviarMensaje} deshabilitado={cargando} />
